@@ -1,11 +1,21 @@
+import { redirect } from 'next/navigation';
 import { Sidebar } from '@/components/shell/Sidebar';
 import { TopBar } from '@/components/shell/TopBar';
 import { MobileNav } from '@/components/shell/MobileNav';
 import { SessionProvider } from '@/components/shell/SessionProvider';
 import { getCurrentUser } from '@/lib/auth';
+import { isOwnerUser } from '@/lib/owner';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
+
+  // Accès anticipé : seul le compte propriétaire peut utiliser l'application.
+  // Un visiteur non connecté garde l'accès à /auth (dans ce même groupe) ;
+  // un compte connecté non autorisé est renvoyé vers la page d'accès anticipé.
+  if (user && !isOwnerUser(user)) {
+    redirect('/acces-anticipe');
+  }
+
   return (
     <SessionProvider username={user?.username ?? null} userId={user?.id ?? null}>
       <div className="min-h-screen flex bg-bg text-text">

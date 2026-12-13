@@ -59,7 +59,9 @@ export async function getCurrentUser() {
   try {
     const { payload } = await jwtVerify(token, SECRET);
     const uid = payload.uid as string;
-    return prisma.user.findUnique({ where: { id: uid } });
+    // `await` indispensable : une erreur base de données doit être interceptée
+    // par le catch pour renvoyer `null` plutôt que rejeter la promesse.
+    return await prisma.user.findUnique({ where: { id: uid } });
   } catch {
     return null;
   }

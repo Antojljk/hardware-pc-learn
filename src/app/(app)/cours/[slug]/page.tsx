@@ -4,15 +4,76 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { Clock, CheckCircle2, ArrowLeft, ArrowRight, AlertTriangle, Lightbulb, Target, Settings, Sparkles, BookOpen } from 'lucide-react';
 import { CompleteButton } from './CompleteButton';
+import { COURSES, TRACKS } from '@/content/courses';
+import { SAV_MODULES, SAV_COURSE_SLUGS } from '@/content/parcours-technicien-sav';
 import type { Metadata } from 'next';
 
+type DbLesson = Awaited<ReturnType<typeof findDbLesson>>;
+type StaticCourse = (typeof COURSES)[number];
+
+async function findDbLesson(slug: string) {
+  // Tant que la base de production n'est pas alimentée, on retombe sur le
+  // contenu statique : une erreur Prisma ne doit pas casser la page.
+  try {
+    return await prisma.lesson.findUnique({ where: { slug }, include: { track: true } });
+  } catch {
+    return null;
+  }
+}
+
+function parseTakeaways(raw?: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is string => typeof item === 'string');
+  } catch {
+    return [];
+  }
+}
+
+function positionFor(dbLesson: DbLesson, course: StaticCourse | null): string {
+  if (dbLesson) return dbLesson.track.title;
+  if (course) {
+    const savModule = SAV_MODULES.find((m) => m.courseSlugs.includes(course.slug));
+    if (savModule) return `Semaine ${savModule.week} — ${savModule.title}`;
+    return TRACKS.find((track) => track.slug === course.trackSlug)?.title ?? 'Cours';
+  }
+  return 'Cours';
+}
+
+function staticNextLesson(slug: string): { slug: string; title: string } | null {
+  const index = SAV_COURSE_SLUGS.indexOf(slug);
+  if (index < 0 || index >= SAV_COURSE_SLUGS.length - 1) return null;
+  const nextSlug = SAV_COURSE_SLUGS[index + 1];
+  const nextCourse = COURSES.find((course) => course.slug === nextSlug);
+  if (!nextCourse) return null;
+  return { slug: nextCourse.slug, title: nextCourse.title };
+}
+
+async function findNextLesson(dbLesson: DbLesson): Promise<{ slug: string; title: string } | null> {
+  if (!dbLesson) return null;
+  try {
+    const next = await prisma.lesson.findFirst({
+      where: { trackId: dbLesson.trackId, order: { gt: dbLesson.order } },
+      orderBy: { order: 'asc' },
+    });
+    return next ? { slug: next.slug, title: next.title } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const lesson = await prisma.lesson.findUnique({ where: { slug: params.slug } });
-  if (!lesson) return { title: 'Cours introuvable' };
+  const dbLesson = await findDbLesson(params.slug);
+  const course = COURSES.find((item) => item.slug === params.slug) ?? null;
+  const title = dbLesson?.title ?? course?.title;
+  const objective = dbLesson?.objective ?? course?.objective;
+  if (!title) return { title: 'Cours introuvable' };
   return {
-    title: lesson.title,
-    description: lesson.objective,
-    openGraph: { title: lesson.title, description: lesson.objective },
+    title,
+    description: objective,
+    openGraph: { title, description: objective },
   };
 }
 
@@ -20,21 +81,34 @@ export default async function LessonPage({ params }: { params: { slug: string } 
   const user = await getCurrentUser();
   if (!user) redirect('/auth');
 
-  const lesson = await prisma.lesson.findUnique({ where: { slug: params.slug }, include: { track: true } });
-  if (!lesson) notFound();
+  const dbLesson = await findDbLesson(params.slug);
+  const course = COURSES.find((item) => item.slug === params.slug) ?? null;
+  if (!dbLesson && !course) notFound();
 
-  const progress = await prisma.lessonProgress.findUnique({
-    where: { userId_lessonId: { userId: user.id, lessonId: lesson.id } },
-  });
+  let progress: { completed: boolean } | null = null;
+  if (dbLesson) {
+    try {
+      progress = await prisma.lessonProgress.findUnique({
+        where: { userId_lessonId: { userId: user.id, lessonId: dbLesson.id } },
+      });
+    } catch {
+      progress = null;
+    }
+  }
 
-  // Chapitre suivant dans le même parcours
-  const nextLesson = await prisma.lesson.findFirst({
-    where: { trackId: lesson.trackId, order: { gt: lesson.order } },
-    orderBy: { order: 'asc' },
-  });
+  const nextLesson = dbLesson ? await findNextLesson(dbLesson) : staticNextLesson(params.slug);
 
-  const takeaways: string[] = JSON.parse(lesson.keyTakeaways || '[]');
-  const position = `${lesson.track.title}`;
+  const slug = dbLesson?.slug ?? course!.slug;
+  const title = dbLesson?.title ?? course!.title;
+  const objective = dbLesson?.objective ?? course!.objective;
+  const level = dbLesson?.level ?? course!.level;
+  const durationMin = dbLesson?.durationMin ?? course!.durationMin;
+  const simple = dbLesson?.simple ?? course!.simple;
+  const technical = dbLesson?.technical ?? course!.technical;
+  const examples = dbLesson?.examples ?? course!.examples;
+  const mistakes = dbLesson?.mistakes ?? course!.mistakes;
+  const takeaways = dbLesson ? parseTakeaways(dbLesson.keyTakeaways) : course!.keyTakeaways;
+  const position = positionFor(dbLesson, course);
 
   return (
     <article className="space-y-6 max-w-3xl">
@@ -46,7 +120,7 @@ export default async function LessonPage({ params }: { params: { slug: string } 
         <span className="opacity-40">/</span>
         <span className="text-text-soft">{position}</span>
         <span className="opacity-40">/</span>
-        <span className="text-text truncate max-w-[260px]">{lesson.title}</span>
+        <span className="text-text truncate max-w-[260px]">{title}</span>
       </nav>
 
       {/* HERO : titre + métadonnées + statut */}
@@ -56,16 +130,16 @@ export default async function LessonPage({ params }: { params: { slug: string } 
           <span>Leçon</span>
         </div>
         <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-text leading-[1.05]">
-          {lesson.title}
+          {title}
         </h1>
         <p className="text-muted text-[15px] mt-3 max-w-2xl leading-relaxed">
-          {lesson.objective}
+          {objective}
         </p>
         <div className="flex flex-wrap items-center gap-2 mt-5">
-          <span className="badge-muted uppercase">{lesson.level}</span>
+          <span className="badge-muted uppercase">{level}</span>
           <span className="inline-flex items-center gap-1.5 text-xs text-muted">
             <Clock className="w-3 h-3" />
-            <span className="tabular-nums">{lesson.durationMin} min</span>
+            <span className="tabular-nums">{durationMin} min</span>
           </span>
           {progress?.completed && (
             <span className="badge-accent inline-flex items-center gap-1.5">
@@ -94,15 +168,15 @@ export default async function LessonPage({ params }: { params: { slug: string } 
         </div>
         <div>
           <div className="text-xs text-muted uppercase tracking-[0.14em] font-semibold mb-1">Objectif de la leçon</div>
-          <p className="text-[15px] leading-relaxed text-text">{lesson.objective}</p>
+          <p className="text-[15px] leading-relaxed text-text">{objective}</p>
         </div>
       </section>
 
       {/* CONTENU — sections pédagogiques */}
-      <Section title="Explication simple" body={lesson.simple} icon={<Target className="w-4 h-4" />} delay="anim-rise-2" tone="muted" />
-      <Section title="Explication technique" body={lesson.technical} icon={<Settings className="w-4 h-4" />} delay="anim-rise-3" tone="muted" />
-      <Section title="Exemples" body={lesson.examples} icon={<Sparkles className="w-4 h-4" />} delay="anim-rise-3" tone="muted" />
-      <Section title="Erreurs fréquentes" body={lesson.mistakes} icon={<AlertTriangle className="w-4 h-4" />} delay="anim-rise-4" tone="warning" />
+      <Section title="Explication simple" body={simple} icon={<Target className="w-4 h-4" />} delay="anim-rise-2" tone="muted" />
+      <Section title="Explication technique" body={technical} icon={<Settings className="w-4 h-4" />} delay="anim-rise-3" tone="muted" />
+      <Section title="Exemples" body={examples} icon={<Sparkles className="w-4 h-4" />} delay="anim-rise-3" tone="muted" />
+      <Section title="Erreurs fréquentes" body={mistakes} icon={<AlertTriangle className="w-4 h-4" />} delay="anim-rise-4" tone="warning" />
 
       {/* SYNTHÈSE */}
       {takeaways.length > 0 && (
@@ -129,11 +203,15 @@ export default async function LessonPage({ params }: { params: { slug: string } 
 
       {/* ACTION : validation + suites */}
       <section className="space-y-3 anim-rise anim-rise-4">
-        <CompleteButton slug={lesson.slug} completed={progress?.completed ?? false} />
+        {/* Le suivi de progression nécessite la base : masqué tant que la
+            leçon n'existe pas en base (contenu statique de prévisualisation). */}
+        {dbLesson && (
+          <CompleteButton slug={slug} completed={progress?.completed ?? false} />
+        )}
 
         <div className="grid sm:grid-cols-2 gap-2.5">
           <Link
-            href={`/quiz?lesson=${lesson.slug}`}
+            href={`/quiz?lesson=${slug}`}
             className="module-frame lift-3d flex items-center gap-3 group p-4"
           >
             <div className="w-10 h-10 rounded-xl grid place-items-center bg-bg-elev border border-border text-text shrink-0">

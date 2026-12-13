@@ -29,21 +29,33 @@ export const metadata: Metadata = {
 export default async function CoursesPage() {
   const user = await getCurrentUser();
 
-  const lessons = await prisma.lesson.findMany({
-    where: { slug: { in: SAV_COURSE_SLUGS } },
-    select: { id: true, slug: true },
-  });
+  // Le catalogue pédagogique est statique : si la base n'est pas disponible
+  // (production non alimentée), la page reste affichable sans progression.
+  let lessons: { id: string; slug: string }[] = [];
+  try {
+    lessons = await prisma.lesson.findMany({
+      where: { slug: { in: SAV_COURSE_SLUGS } },
+      select: { id: true, slug: true },
+    });
+  } catch {
+    lessons = [];
+  }
 
-  const completed = user
-    ? await prisma.lessonProgress.findMany({
+  let completed: { lessonId: string }[] = [];
+  if (user) {
+    try {
+      completed = await prisma.lessonProgress.findMany({
         where: {
           userId: user.id,
           completed: true,
           lessonId: { in: lessons.map((lesson) => lesson.id) },
         },
         select: { lessonId: true },
-      })
-    : [];
+      });
+    } catch {
+      completed = [];
+    }
+  }
 
   const completedIds = new Set(completed.map((progress) => progress.lessonId));
   const completedSlugs = new Set(
