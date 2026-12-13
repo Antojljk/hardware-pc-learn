@@ -9,10 +9,8 @@
 // dans les pages ou routes API : utiliser `canAccess(user, feature)`
 // et `requirePlan(user, plan)` à la place.
 //
-// À l'étape 6 (cette livraison) : aucune passerelle de paiement réelle
-// n'est branchée. L'utilisateur peut sélectionner une offre depuis la
-// page /offres — son plan est simplement mis à jour en base. L'étape 8
-// ajoutera Stripe (ou équivalent) et des champs de facturation.
+// Les paiements sont traités par Stripe (abonnements via /api/stripe/checkout,
+// webhook sur /api/stripe/webhook) et mettent à jour le plan en base.
 //
 // Les "features" sont des identifiants fonctionnels (ex. "interviews",
 // "diagnostic_avance"). Une offre donnée déclare les features qu'elle
@@ -20,6 +18,7 @@
 // =============================================================================
 
 import type { Plan as PrismaPlan } from '@prisma/client';
+import { isAdminUser } from './admin';
 
 /** Liste canonique des plans, dans l'ordre croissant. */
 export const PLAN_ORDER = ['FREE', 'ESSENTIEL', 'PRO', 'ULTIMATE'] as const;
@@ -213,7 +212,7 @@ export function canAccess(
   feature: FeatureKey,
   userId?: string,
 ): boolean {
-  if (userId === 'cmt6fgcg50000ju04upia45gp') return true;
+  if (isAdminUser(userId)) return true;
   return PLAN_MAP[toPlanKey(plan)].features[feature] === true;
 }
 
@@ -265,7 +264,7 @@ export const AI_LIMITS: Record<PlanKey, number> = {
 };
 
 export function aiMonthlyLimit(plan: PrismaPlan | string | null | undefined, userId?: string): number {
-  if (userId === 'cmt6fgcg50000ju04upia45gp') return 999999;
+  if (isAdminUser(userId)) return 999999;
   return AI_LIMITS[toPlanKey(plan)];
 }
 

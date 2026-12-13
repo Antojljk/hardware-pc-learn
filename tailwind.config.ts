@@ -6,40 +6,38 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Palette HardwarePC — monochrome premium noir/blanc/gris
+        // Palette HardwarePC — charte motion design (clair + bleu)
         bg: {
-          DEFAULT: '#000000',
-          soft: '#0a0a0a',
-          card: '#0f0f10',
-          elev: '#161617',
+          DEFAULT: '#F5F5F5',
+          soft: '#EBEBEB',
+          card: '#FFFFFF',
+          elev: '#FFFFFF',
         },
         surface: {
-          DEFAULT: '#0f0f10',
-          soft: '#161617',
+          DEFAULT: '#FFFFFF',
+          soft: '#F5F5F5',
         },
         border: {
-          DEFAULT: '#262626',
-          soft: '#1a1a1a',
+          DEFAULT: '#E5E7EB',
+          soft: '#F0F0F0',
         },
-        // Accent neutre (gris clair) — pas de couleur vive
         accent: {
-          DEFAULT: '#e5e5e5',
-          soft: '#cfcfcf',
-          mute: '#8a8a8a',
+          DEFAULT: '#2563EB',
+          soft: '#60A5FA',
+          mute: '#93C5FD',
         },
         text: {
-          DEFAULT: '#ffffff',
-          soft: '#d4d4d4',
-          mute: '#9ca3af',
+          DEFAULT: '#0A0A0A',
+          soft: '#374151',
+          mute: '#6B7280',
         },
-        muted: '#9ca3af',
-        faint: '#6b7575',
-        // États conservés (succès/avertissement/erreur) en gris léger pour cohérence monochrome
-        success: '#cfcfcf',
-        warning: '#a3a3a3',
-        danger: '#737373',
+        muted: '#6B7280',
+        faint: '#9CA3AF',
+        success: '#10B981',
+        warning: '#F59E0B',
+        danger: '#DC2626',
         brand: {
-          blue: '#e5e5e5',
+          blue: '#2563EB',
         },
       },
       fontFamily: {
@@ -54,9 +52,9 @@ const config: Config = {
         display: ['1.125rem', { lineHeight: '1.35', letterSpacing: '-0.01em' }],
       },
       boxShadow: {
-        card: '0 4px 12px rgba(0, 0, 0, 0.3)',
-        elev: '0 10px 24px rgba(0, 0, 0, 0.4)',
-        ring: '0 0 0 1px #1f2a2a',
+        card: '0 4px 12px rgba(0, 0, 0, 0.08)',
+        elev: '0 10px 24px rgba(0, 0, 0, 0.12)',
+        ring: '0 0 0 1px #E5E7EB',
       },
       borderRadius: {
         DEFAULT: '16px',

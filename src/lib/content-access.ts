@@ -33,6 +33,7 @@ import { TRACKS, COURSES, type Course } from '@/content/courses';
 import { QUESTIONS, type Question } from '@/content/quizzes';
 import { SCENARIOS } from '@/content/diagnostics';
 import { isAtLeast, toPlanKey, type PlanKey } from './plans';
+import { isAdminUser } from './admin';
 import type { Plan as PrismaPlan } from '@prisma/client';
 
 // ---------- Parcours ----------
@@ -82,7 +83,7 @@ export function canAccessCourse(
 ): boolean {
   const course = COURSES.find(c => c.slug === courseSlug);
   if (!course) return false;
-  if (userId === 'cmt6fgcg50000ju04upia45gp') return true;
+  if (isAdminUser(userId)) return true;
   if (!canAccessTrack(plan, course.trackSlug, userId)) return false;
 
   const key = toPlanKey(plan);
@@ -143,7 +144,7 @@ const CATEGORY_TO_TRACK: Record<string, string> = {
 };
 
 function categoryAllowedForPlan(category: string, plan: PlanKey, userId?: string): boolean {
-  if (userId === 'cmt6fgcg50000ju04upia45gp') return true;
+  if (isAdminUser(userId)) return true;
   const track = CATEGORY_TO_TRACK[category] ?? 'fondamentaux';
   if (!visibleTrackSlugs(plan, userId).includes(track)) return false;
   // FREE : on ne garde que les catégories présentes dans fondamentaux
@@ -186,7 +187,7 @@ export function canAccessDiagnostic(
   scenarioSlug?: string,
   userId?: string,
 ): boolean {
-  if (userId === 'cmt6fgcg50000ju04upia45gp') return true;
+  if (isAdminUser(userId)) return true;
   if (!isAtLeast(plan, 'PRO')) return false;
   if (scenarioSlug) {
     return SCENARIOS.some(s => s.slug === scenarioSlug);
@@ -203,7 +204,7 @@ export function canAccessExam(
   examSlug?: string,
   userId?: string,
 ): boolean {
-  if (userId === 'cmt6fgcg50000ju04upia45gp') return true;
+  if (isAdminUser(userId)) return true;
   if (examSlug) {
     // L'examen "debutant" reste l'examen de base ; les autres sont
     // réservés à PRO+ (examen complet).
@@ -224,7 +225,7 @@ export function canAccessInterview(
   role?: string,
   userId?: string,
 ): boolean {
-  if (userId === 'cmt6fgcg50000ju04upia45gp') return true;
+  if (isAdminUser(userId)) return true;
   // Tous les rôles sont en interviews_basic à partir d'ESSENTIEL ; le
   // niveau "expert" est verrouillé pour PRO+ uniquement.
   if (role) {
@@ -236,29 +237,29 @@ export function canAccessInterview(
 // ---------- Constructeur / Benchmarks / Monitoring ----------
 
 export function canAccessBuilder(plan: PrismaPlan | string | null | undefined, userId?: string): boolean {
-  if (userId === 'cmt6fgcg50000ju04upia45gp') return true;
+  if (isAdminUser(userId)) return true;
   return isAtLeast(plan, 'PRO');
 }
 
 export function canAccessBenchmarks(plan: PrismaPlan | string | null | undefined, userId?: string): boolean {
-  if (userId === 'cmt6fgcg50000ju04upia45gp') return true;
+  if (isAdminUser(userId)) return true;
   return isAtLeast(plan, 'PRO');
 }
 
 export function canAccessMonitoring(plan: PrismaPlan | string | null | undefined, userId?: string): boolean {
-  if (userId === 'cmt6fgcg50000ju04upia45gp') return true;
+  if (isAdminUser(userId)) return true;
   return isAtLeast(plan, 'PRO');
 }
 
 // ---------- Modes ULTIMATE ----------
 
 export function canAccessModeTechnicien(plan: PrismaPlan | string | null | undefined, userId?: string): boolean {
-  if (userId === 'cmt6fgcg50000ju04upia45gp') return true;
+  if (isAdminUser(userId)) return true;
   return isAtLeast(plan, 'ULTIMATE');
 }
 
 export function canAccessModeClient(plan: PrismaPlan | string | null | undefined, userId?: string): boolean {
-  if (userId === 'cmt6fgcg50000ju04upia45gp') return true;
+  if (isAdminUser(userId)) return true;
   return isAtLeast(plan, 'ULTIMATE');
 }
 
@@ -270,7 +271,7 @@ export function canAccessModeClient(plan: PrismaPlan | string | null | undefined
 // "early access" doit passer par ici.
 
 export function canAccessEarlyAccess(plan: PrismaPlan | string | null | undefined, userId?: string): boolean {
-  if (userId === 'cmt6fgcg50000ju04upia45gp') return true;
+  if (isAdminUser(userId)) return true;
   return isAtLeast(plan, 'ULTIMATE');
 }
 

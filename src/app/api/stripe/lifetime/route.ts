@@ -1,10 +1,21 @@
 import { NextResponse } from 'next/server';
 import { getStripe } from '@/lib/stripe';
+import { getCurrentUser } from '@/lib/auth';
+import { siteUrl } from '@/lib/site-url';
 
 export async function POST() {
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Connexion requise pour acheter.', redirect: '/auth' },
+        { status: 401 },
+      );
+    }
+
     const stripe = getStripe();
-    
+    const base = siteUrl();
+
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items: [
@@ -14,8 +25,11 @@ export async function POST() {
         },
       ],
       mode: 'payment',
-      success_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://hardware-pc-learn.vercel.app'}/dashboard`,
-      cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://hardware-pc-learn.vercel.app'}/offres`,
+      // Indispensable : le webhook utilise ces champs pour créditer l'achat.
+      client_reference_id: user.id,
+      metadata: { plan: 'ULTIMATE', offer: 'lifetime' },
+      success_url: `${base}/dashboard`,
+      cancel_url: `${base}/offres`,
     });
 
     return NextResponse.json({ url: session.url });

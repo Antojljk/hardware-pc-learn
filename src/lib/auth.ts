@@ -2,6 +2,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import bcrypt from 'bcryptjs';
 import { prisma } from './prisma';
+import { isAdminUser } from './admin';
 
 const COOKIE = 'hwl_session';
 const TTL_DAYS = 30;
@@ -72,7 +73,7 @@ export async function requireUser() {
 
 export async function requireAdmin() {
   const u = await requireUser();
-  if (u.id !== 'cmt6fgcg50000ju04upia45gp') {
+  if (!isAdminUser(u.id)) {
     throw new Error('FORBIDDEN');
   }
   return u;

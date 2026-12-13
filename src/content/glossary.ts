@@ -1,4 +1,4 @@
-// Glossaire hardware — 300+ termes
+// Glossaire hardware — 130+ termes
 export type Term = {
   slug: string;
   term: string;

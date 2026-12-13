@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getStripe } from '@/lib/stripe';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { siteUrl } from '@/lib/site-url';
 
 export async function POST(req: Request) {
   try {
@@ -48,8 +49,8 @@ export async function POST(req: Request) {
       payment_method_types: ['card'],
       line_items: [{ price: priceId, quantity: 1 }],
       mode: 'subscription',
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL}/parametres?session_success=true`,
-       cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/offres`,
+      success_url: `${siteUrl()}/parametres?session_success=true`,
+      cancel_url: `${siteUrl()}/offres`,
       client_reference_id: user.id,
       metadata: { plan },
     });

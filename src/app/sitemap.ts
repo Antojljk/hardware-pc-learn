@@ -5,6 +5,11 @@ const SITE_URL = 'https://hardware-pc-learn.vercel.app';
 const STATIC_ROUTES = [
   { url: '/', priority: 1.0, changeFrequency: 'weekly' as const },
   { url: '/offres', priority: 0.8, changeFrequency: 'monthly' as const },
+  {
+    url: '/parcours-technicien-sav',
+    priority: 0.9,
+    changeFrequency: 'weekly' as const,
+  },
   { url: '/contact', priority: 0.4, changeFrequency: 'yearly' as const },
   { url: '/mentions-legales', priority: 0.3, changeFrequency: 'yearly' as const },
   { url: '/confidentialite', priority: 0.3, changeFrequency: 'yearly' as const },

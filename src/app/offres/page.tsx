@@ -52,21 +52,15 @@ import {
   Briefcase as BriefcaseIcon,
   User as UserIcon,
 } from 'lucide-react';
-import SubscriptionButton from './SubscriptionButton';
 
 
 // ---------------------------------------------------------------------------
 // Page des offres HardwarePC — `/offres`
 //
-// Cette page est un point d'entrée commercial public (non authentifié).
-// Elle réutilise l'identité visuelle déjà en place (palette dark + accent
-// teal, classes .card / .btn-* / .badge / .card-highlight définies dans
-// globals.css et la tailwind.config.ts).
-//
-// IMPORTANT : aucun paiement réel n'est déclenché ici. Tous les CTA
-// pointent vers `/auth` (inscription) ou `/offres` (comparaison des
-// offres). Les promesses sont volontairement alignées sur ce qui
-// existe déjà dans l'application (voir /offres).
+// Point d'entrée commercial public (non authentifié). Une seule offre :
+// le parcours « Technicien SAV en 12 semaines », en pré-vente early bird.
+// La réservation se fait via la liste d'attente de la page du parcours ;
+// le paiement Stripe ne sera branché qu'à l'ouverture des places.
 // ---------------------------------------------------------------------------
 
 
@@ -148,13 +142,13 @@ const DOMAINS = [
 ];
 
 const JOURNEY = [
-  { icon: Sparkles, label: 'Débutant' },
-  { icon: BookOpen, label: 'Comprendre les composants' },
-  { icon: Hammer, label: 'Monter son premier PC' },
-  { icon: Wrench, label: 'Diagnostiquer les pannes' },
-  { icon: Activity, label: 'Maîtriser les performances' },
-  { icon: Mic, label: 'Se préparer aux entretiens' },
-  { icon: Award, label: 'Niveau technicien' },
+  { icon: Sparkles, label: 'Comprendre le métier' },
+  { icon: BookOpen, label: 'Maîtriser le matériel' },
+  { icon: Hammer, label: 'Monter et entretenir' },
+  { icon: Wrench, label: 'Diagnostiquer' },
+  { icon: Activity, label: 'Intervenir et tester' },
+  { icon: Mic, label: 'Accueillir le client' },
+  { icon: Award, label: 'Restituer et facturer' },
 ];
 
 const PRACTICE = [
@@ -186,90 +180,30 @@ const PRACTICE = [
   {
     icon: Target,
     title: 'Mode technicien & mode client',
-    body: 'Réservé à l\'offre Ultimate : deux angles pour comprendre la relation client et la posture pro.',
+    body: 'Deux angles inclus dans le parcours : la technique pure et la relation client, comme en SAV.',
   },
 ];
 
 const PROFILES = [
   {
     icon: UserIcon,
-    title: 'Débutant',
-    body: 'Tu pars de zéro et veux comprendre comment fonctionne un PC.',
-  },
-  {
-    icon: WrenchIcon,
-    title: 'Passionné',
-    body: 'Tu veux améliorer tes connaissances et construire tes propres configurations.',
+    title: 'Débutant motivé',
+    body: 'Tu pars de zéro et veux apprendre un métier concret, sans repartir de longues études.',
   },
   {
     icon: GraduationCapIcon,
-    title: 'Futur technicien',
-    body: 'Tu veux apprendre à diagnostiquer, dépanner et travailler comme un professionnel.',
+    title: 'Étudiant',
+    body: 'Tu cherches une compétence utile à côté de tes cours, pour un stage, un job ou tes premiers dépannages.',
   },
   {
     icon: BriefcaseIcon,
-    title: 'Futur professionnel',
-    body: 'Tu veux te préparer aux entretiens et développer des compétences concrètes.',
-  },
-];
-
-const PLANS = [
-  {
-    name: 'FREE',
-    price: '0 €',
-    badge: 'Découverte',
-    accent: false,
-    bullets: [
-      'Accès à une sélection de cours',
-      'Quiz des catégories gratuites',
-      '2 parcours d’apprentissage sur 4',
-      'Tuteur IA — 3 messages / mois',
-    ],
-    cta: 'Commencer gratuitement',
-    href: '/auth',
+    title: 'En reconversion',
+    body: 'Tu veux te former au dépannage PC à ton rythme, avec une méthode claire et de la pratique.',
   },
   {
-    name: 'ESSENTIEL',
-    price: '7,99 €',
-    cadence: '/ mois',
-    badge: 'Pour progresser',
-    accent: false,
-    bullets: [
-      'Environ 50 % des cours',
-      '3 parcours d’apprentissage sur 4',
-      'Examens et entretiens basiques',
-      'Tuteur IA — 10 messages / mois',
-    ],
-    cta: 'Choisir Essentiel',
-    href: '/api/plan',
-  },
-  {
-    name: 'PRO',
-    price: '14,99 €',
-    cadence: '/ mois',
-    badge: 'Le plus populaire',
-    accent: true,
-    bullets: [
-      '100 % des cours, parcours et quiz',
-      'Diagnostics, constructeur PC, benchmarks, monitoring',
-      'Tuteur IA — 50 messages / mois',
-    ],
-    cta: 'Choisir Pro',
-    href: '/api/plan',
-  },
-  {
-    name: 'ULTIMATE',
-    price: '24,99 €',
-    cadence: '/ mois',
-    badge: 'Pour aller plus loin',
-    accent: false,
-    bullets: [
-      'Mode Client & Mode Technicien',
-      'Modules en avance / accès anticipé',
-      'Tuteur IA — 150 messages / mois',
-    ],
-    cta: 'Choisir Ultimate',
-    href: '/api/plan',
+    icon: WrenchIcon,
+    title: 'Passionné de hardware',
+    body: 'Tu bricoles déjà et tu veux structurer tes connaissances pour passer au niveau professionnel.',
   },
 ];
 
@@ -318,32 +252,36 @@ const REASONS = [
 
 const FAQS = [
   {
-    q: 'Est-ce adapté aux débutants ?',
-    a: "Oui. Les parcours commencent au niveau débutant et t'amènent progressivement vers l'autonomie. Tu n'as besoin d'aucune base technique pour démarrer.",
+    q: 'À qui s\'adresse le parcours ?',
+    a: "Aux débutants motivés, étudiants et personnes en reconversion qui veulent apprendre le dépannage PC sérieusement. Aucune base technique n'est exigée : on part des composants et on monte progressivement jusqu'aux cas SAV.",
+  },
+  {
+    q: 'Combien de temps faut-il y consacrer ?',
+    a: "Le parcours est prévu sur 12 semaines, à raison d'environ 4 heures par semaine. Tu peux avancer plus vite ou prendre plus de temps : l'accès au parcours reste permanent.",
+  },
+  {
+    q: 'Que contient exactement le parcours ?',
+    a: "12 modules qui réorganisent les 39 cours de la plateforme autour du métier : matériel, montage, diagnostic, intervention, relation client. Quiz, examens blancs, diagnostics guidés et 3 études de cas SAV complètent la formation.",
   },
   {
     q: 'Puis-je commencer gratuitement ?',
-    a: "Oui. L'offre FREE te permet de découvrir la plateforme, certains cours et quiz, sans carte bancaire.",
+    a: "Oui : 8 leçons offertes, le glossaire complet et un diagnostic gratuit, sans carte bancaire. Tu peux tester la méthode avant de réserver ta place.",
   },
   {
-    q: 'Quelle est la différence entre les abonnements ?',
-    a: "L'offre FREE permet de découvrir. ESSENTIEL débloque les cours et parcours étendus. PRO ajoute examens, entretiens et un Tuteur IA plus généreux. ULTIMATE va encore plus loin avec le Mode Client, le Mode Technicien, le diagnostic, le monitoring et les révisions avancés.",
+    q: "Qu'est-ce que l'early bird ?",
+    a: "Les 10 premières inscriptions paient 49 € au lieu de 99 €. C'est un paiement unique, pas un abonnement. Une fois les 10 places prises, le prix passe à 99 €.",
   },
   {
-    q: 'Puis-je suivre ma progression ?',
-    a: "Oui. Chaque cours, quiz, examen et défi complété est enregistré. Tu peux revenir à tout moment sur ce que tu as déjà fait.",
+    q: 'Y a-t-il un abonnement ?',
+    a: "Non. Un seul paiement pour le parcours complet, sans reconduction. Tu gardes l'accès au parcours et à ses mises à jour.",
   },
   {
-    q: 'Le Tuteur IA est-il inclus ?',
-    a: "Oui, selon ton offre : 3 messages / mois en FREE, 10 en ESSENTIEL, 50 en PRO et 150 en ULTIMATE. Il peut t'expliquer une notion, répondre à une question ou t'aider à comprendre une erreur.",
+    q: 'Recevrai-je une certification ?',
+    a: "Tu reçois une attestation de réussite HardwarePC après validation des modules. Ce n'est ni un diplôme reconnu par l'État, ni une certification professionnelle officielle.",
   },
   {
-    q: 'Puis-je arrêter mon abonnement ?',
-    a: "Oui. Tu peux interrompre ton abonnement à tout moment depuis tes paramètres. Ta progression est conservée et tu peux la retrouver si tu reviens plus tard.",
-  },
-  {
-    q: "Qu'est-ce que l'offre Ultimate Lifetime ?",
-    a: "C'est un paiement unique de 399 € qui te donne accès à vie à toutes les fonctionnalités de la plateforme. Une alternative à l'abonnement mensuel pour ceux qui veulent s'engager sur la durée.",
+    q: 'Et si je ne suis pas encore décidé ?',
+    a: "Rejoins la liste d'attente : tu seras prévenu à l'ouverture des places, sans engagement. Tu peux aussi commencer gratuitement dès maintenant.",
   },
 ];
 
@@ -357,26 +295,27 @@ export default function VentePage() {
             1. HERO
             ============================================================ */}
         <section className="text-center pt-6 lg:pt-12">
-          <span className="badge-accent">HardwarePC · Formation</span>
+          <span className="badge-accent">HardwarePC · Parcours Technicien SAV</span>
           <h1 className="mt-6 font-display font-semibold text-[clamp(2.5rem,6vw,5rem)] leading-[1.02] tracking-[-0.02em] text-text max-w-[18ch] mx-auto">
-            Deviens un véritable technicien PC.
+            Devenir technicien SAV en 12 semaines.
           </h1>
           <p className="mt-6 text-muted text-[17px] sm:text-[18px] max-w-[58ch] mx-auto leading-relaxed">
-            Apprends le hardware, le montage, le diagnostic et les compétences
-            indispensables pour construire, dépanner et comprendre un PC comme
-            un professionnel.
+            Un seul parcours, guidé de la panne à la restitution client :
+            matériel, montage, diagnostic, intervention et relation client.
+            Sans abonnement, avec 8 leçons offertes pour commencer.
           </p>
             <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Link href="/auth" className="btn-primary">
-                Commencer gratuitement
+              <Link href="/parcours-technicien-sav" className="btn-primary">
+                Réserver ma place — 49 €
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link href="/auth" className="btn-outline">
-                Commencer
+                Commencer gratuitement
               </Link>
             </div>
           <p className="mt-4 text-xs text-muted">
-            Aucune carte bancaire requise pour commencer.
+            Early bird : 49 € au lieu de 99 € pour les 10 premières places.
+            Aucune carte bancaire requise pour les leçons offertes.
           </p>
         </section>
 
@@ -538,11 +477,7 @@ export default function VentePage() {
                 </p>
                 <div className="hair-rule" />
                 <p className="text-xs text-muted">
-                  Disponible selon ton offre · voir{' '}
-                  <Link href="/offres" className="text-accent">
-                    les détails
-                  </Link>
-                  .
+                  Inclus dans le parcours Technicien SAV.
                 </p>
               </div>
             </div>
@@ -632,100 +567,75 @@ export default function VentePage() {
         </section>
 
         {/* ============================================================
-            8. OFFRES (présentation courte, renvoie vers /offres)
+            8. L'OFFRE — un seul parcours, early bird
             ============================================================ */}
         <section aria-labelledby="pricing-title">
           <SectionHeader
-            eyebrow="Offres"
-            title="Des formules adaptées à ton rythme."
+            eyebrow="L'offre"
+            title="Un seul parcours. Un seul prix."
             id="pricing-title"
-            description="Choisis l'offre qui te correspond. Le détail complet est sur la page des tarifs."
+            description="Pas d'abonnement, pas de formules à comparer. Tu réserves le parcours complet et tu le gardes."
           />
-          <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {PLANS.map((plan) => (
-               <div
-                 key={plan.name}
-                 className={
-                   'card p-5 flex flex-col gap-4 ' +
-                   (plan.accent ? 'border-accent/50' : '')
-                 }
-               >
-                 <div className="flex items-center justify-between">
-                   <h3 className="font-display text-base font-semibold tracking-wider text-text">
-                     {plan.name}
-                   </h3>
-                   {plan.accent ? (
-                     <span className="badge badge-accent">
-                       Le plus populaire
-                     </span>
-                   ) : (
-                     <span className="badge">{plan.badge}</span>
-                   )}
-                 </div>
-                 <div className="flex items-baseline gap-1">
-                   <span className="font-display text-3xl font-bold text-text tabular-nums">
-                     {plan.price}
-                   </span>
-                   {plan.cadence && (
-                     <span className="text-muted text-sm">{plan.cadence}</span>
-                   )}
-                 </div>
-                 <ul className="space-y-2 text-sm text-text/90">
-                   {plan.bullets.map((b) => (
-                     <li key={b} className="flex items-start gap-2">
-                       <CheckCircle2 className="w-4 h-4 mt-0.5 text-accent shrink-0" />
-                       <span>{b}</span>
-                     </li>
-                   ))}
-                 </ul>
-                 <SubscriptionButton plan={plan} />
-               </div>
-
-            ))}
+          <div className="mt-10 max-w-3xl mx-auto">
+            <div className="card p-8 border-accent/50 bg-accent/5 relative overflow-hidden">
+              <div className="absolute top-0 right-0 p-4">
+                <span className="badge bg-amber-500 text-black font-bold">
+                  Early bird · 10 places
+                </span>
+              </div>
+              <div className="flex flex-col md:flex-row items-center gap-8">
+                <div className="flex-1 space-y-4">
+                  <h3 className="font-display text-2xl font-bold text-text">
+                    Parcours Technicien SAV
+                  </h3>
+                  <p className="text-muted leading-relaxed">
+                    12 semaines pour apprendre le dépannage PC comme en atelier :
+                    comprendre, diagnostiquer, intervenir et expliquer au client.
+                  </p>
+                  <ul className="grid sm:grid-cols-2 gap-2 text-sm text-text/90">
+                    {[
+                      '12 modules sur 12 semaines (~4 h/semaine)',
+                      'Les 39 cours réorganisés autour du métier',
+                      'Quiz, examens blancs et diagnostics guidés',
+                      '3 études de cas SAV concrètes',
+                      'Mode technicien et mode client',
+                      'Attestation de réussite (non officielle)',
+                      'Accès permanent, sans abonnement',
+                    ].map((f) => (
+                      <li key={f} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 mt-0.5 text-accent shrink-0" />
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="flex flex-col items-center gap-3 min-w-[220px]">
+                  <span className="text-sm text-muted line-through">99 €</span>
+                  <span className="font-display text-4xl font-bold text-text">49 €</span>
+                  <span className="text-xs text-muted uppercase tracking-wider">
+                    Paiement unique
+                  </span>
+                  <Link href="/parcours-technicien-sav" className="btn-primary w-full text-center">
+                    Réserver ma place
+                  </Link>
+                  <p className="text-xs text-muted text-center leading-relaxed">
+                    Puis 99 € après les 10 premières places.
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
-           <p className="mt-6 text-center text-muted text-sm">
-             S'offrir la tranquillité avec l'offre <strong className="text-text">Ultimate Lifetime</strong>.
-           </p>
-           <div className="mt-8 max-w-3xl mx-auto">
-             <div className="card p-8 border-yellow-500/50 bg-yellow-500/5 relative overflow-hidden group">
-               <div className="absolute top-0 right-0 p-4">
-                 <span className="badge bg-yellow-500 text-black font-bold">À vie</span>
-               </div>
-               <div className="flex flex-col md:flex-row items-center gap-8">
-                 <div className="flex-1 space-y-4">
-                   <h3 className="font-display text-2xl font-bold text-text">Ultimate Lifetime</h3>
-                   <p className="text-muted leading-relaxed">
-                     Accès illimité et définitif à toutes les fonctionnalités HardwarePC. 
-                     Payez une fois, profitez à vie.
-                   </p>
-                   <ul className="grid sm:grid-cols-2 gap-2 text-sm text-text/90">
-                     {['Tout d\'Ultimate', 'Mises à jour incluses à vie', 'Accès anticipé aux nouvelles fonctionnalités', 'Support prioritaire à vie'].map((f) => (
-                       <li key={f} className="flex items-start gap-2">
-                         <CheckCircle2 className="w-4 h-4 mt-0.5 text-yellow-500 shrink-0" />
-                         <span>{f}</span>
-                       </li>
-                     ))}
-                   </ul>
-                 </div>
-                 <div className="flex flex-col items-center gap-4 min-w-[200px]">
-                   <span className="font-display text-4xl font-bold text-text">499 €</span>
-                   <span className="text-xs text-muted uppercase tracking-wider">Paiement unique</span>
-<button 
-                       onClick={async () => {
-                         const res = await fetch('/api/stripe/lifetime', { method: 'POST' });
-                         const data = await res.json();
-                         if (data.url) window.location.href = data.url;
-                       }}
-                       className="btn-primary w-full text-center bg-yellow-600 hover:bg-yellow-500 border-none text-black font-bold"
-                     >
-                       Acheter à vie — 499€
-                     </button>
-
-                 </div>
-               </div>
-             </div>
-           </div>
-
+          <div className="mt-8 text-center">
+            <p className="text-muted text-sm max-w-[55ch] mx-auto leading-relaxed">
+              Pas encore sûr ? Commence par les 8 leçons offertes, le glossaire
+              complet et un diagnostic gratuit — sans carte bancaire.
+            </p>
+            <div className="mt-4">
+              <Link href="/auth" className="btn-outline">
+                Commencer gratuitement
+              </Link>
+            </div>
+          </div>
         </section>
 
         {/* ============================================================
@@ -780,24 +690,24 @@ export default function VentePage() {
             ============================================================ */}
         <section className="card-highlight text-center py-12 lg:py-16">
           <span className="badge border-border text-muted bg-transparent">
-            Prêt à passer au niveau supérieur ?
+            Early bird · 10 places
           </span>
-          <h2 className="mt-4 font-display text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-[-0.02em] text-text max-w-[22ch] mx-auto">
-            Prêt à passer au niveau supérieur ?
+          <h2 className="mt-4 font-display text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-[-0.02em] text-text max-w-[24ch] mx-auto">
+            Prêt à devenir technicien SAV ?
           </h2>
           <p className="mt-3 text-text/80 max-w-[55ch] mx-auto leading-relaxed">
-            Commence gratuitement et construis progressivement tes compétences
-            en hardware et en informatique.
+            Réserve ta place à 49 €, ou commence par les 8 leçons offertes pour
+            voir si le parcours te convient.
           </p>
-           <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-             <Link href="/auth" className="btn-primary">
-               Commencer gratuitement
-               <ArrowRight className="w-4 h-4" />
-             </Link>
-             <Link href="/auth" className="btn-outline">
-               Commencer
-             </Link>
-           </div>
+          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+            <Link href="/parcours-technicien-sav" className="btn-primary">
+              Réserver ma place — 49 €
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link href="/auth" className="btn-outline">
+              Commencer gratuitement
+            </Link>
+          </div>
         </section>
       </main>
     </div>

@@ -4,30 +4,30 @@
 
 /* ============================================================
    Design tokens — HardwarePC
-   Palette monochrome premium noir/blanc/gris, typo Inter
-   Direction visuelle : immersive, minimaliste, pro.
+   Palette charte motion design : fond clair, accent bleu, typo Inter
+   Direction visuelle : propre, minimaliste, pro.
    ============================================================ */
 @layer base {
   :root {
-    /* Palette HardwarePC — monochrome premium */
-    --color-bg: #000000;
-    --color-bg-soft: #0a0a0a;
-    --color-surface: #0f0f10;
-    --color-surface-soft: #161617;
-    --color-text: #ffffff;
-    --color-muted: #8B9BB8;
-    --color-faint: #6b7575;
-    --color-border: #262626;
-    --color-border-soft: #1a1a1a;
-    --color-card: #0f0f10;
-    --color-elev: #161617;
-    --color-accent: #e5e5e5;
-    --color-accent-soft: #cfcfcf;
-    --color-btn-bg: #ffffff;
-    --color-btn-text: #000000;
-    --color-indigo: #5B5FEE;
-    --color-indigo-light: #818CF8;
-    --color-indigo-glow: rgba(91, 95, 238, 0.22);
+    /* Palette HardwarePC — charte motion design */
+    --color-bg: #F5F5F5;
+    --color-bg-soft: #EBEBEB;
+    --color-surface: #FFFFFF;
+    --color-surface-soft: #F5F5F5;
+    --color-text: #0A0A0A;
+    --color-muted: #6B7280;
+    --color-faint: #9CA3AF;
+    --color-border: #E5E7EB;
+    --color-border-soft: #F0F0F0;
+    --color-card: #FFFFFF;
+    --color-elev: #FFFFFF;
+    --color-accent: #2563EB;
+    --color-accent-soft: #60A5FA;
+    --color-btn-bg: #2563EB;
+    --color-btn-text: #FFFFFF;
+    --color-indigo: #2563EB;
+    --color-indigo-light: #60A5FA;
+    --color-indigo-glow: rgba(37, 99, 235, 0.22);
     --color-gold: #F59E0B;
     --color-gold-glow: rgba(245, 158, 11, 0.22);
     --color-success: #10B981;
@@ -38,14 +38,14 @@
     --radius-sm: 12px;
     --radius-lg: 24px;
     --radius-pill: 999px;
-    --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.5);
-    --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
-    --shadow-lg: 0 32px 70px rgba(0, 0, 0, 0.65);
-    --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.08);
+    --shadow-lg: 0 32px 70px rgba(0, 0, 0, 0.10);
+    --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
   }
 
-  html { 
-    color-scheme: dark; 
+  html {
+    color-scheme: light;
     scroll-behavior: smooth;
   }
 
@@ -59,8 +59,7 @@
     text-rendering: optimizeLegibility;
     min-height: 100vh;
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 255, 255, 0.04), transparent 60%),
-      linear-gradient(180deg, #000 0%, #050505 100%);
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(37, 99, 235, 0.04), transparent 60%);
     background-attachment: fixed;
   }
 
@@ -133,15 +132,15 @@
   }
   .btn-primary {
     @apply btn border;
-    background: #ffffff;
-    color: #000000;
-    border-color: #ffffff;
-    box-shadow: 0 4px 16px rgba(255, 255, 255, 0.10);
+    background: var(--color-accent);
+    color: #FFFFFF;
+    border-color: var(--color-accent);
+    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.25);
   }
   .btn-primary:hover {
-    background: #f0f0f0;
+    background: #1D4ED8;
     opacity: 1;
-    box-shadow: 0 8px 28px rgba(255, 255, 255, 0.15);
+    box-shadow: 0 8px 28px rgba(37, 99, 235, 0.35);
     transform: translateY(-1px);
   }
   .btn-primary:active { transform: translateY(0px); }
@@ -154,7 +153,7 @@
   }
   .btn-outline:hover { background: var(--color-bg-soft); border-color: var(--color-text); opacity: 1; }
   .btn-on-surface {
-    @apply btn bg-text text-bg border border-text;
+    @apply btn bg-accent text-white border border-accent;
   }
   .btn-on-surface:hover { filter: brightness(0.92); opacity: 1; }
 
@@ -168,9 +167,9 @@
   }
   .badge-accent {
     @apply badge;
-    color: var(--color-indigo-light);
-    border-color: color-mix(in srgb, var(--color-indigo) 35%, var(--color-border));
-    background: color-mix(in srgb, var(--color-indigo) 12%, transparent);
+    color: var(--color-accent);
+    border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+    background: #DBEAFE;
   }
   .badge-success {
     @apply badge;
@@ -211,18 +210,16 @@
   }
   .hair-rule { @apply h-px w-full bg-border; }
 
-  /* Card highlight (sombre, façon AccueilHardwarePC) */
+  /* Card highlight (accent bleu) */
   .card-highlight {
-    background: linear-gradient(135deg,
-      color-mix(in srgb, var(--color-text) 8%, var(--color-surface)),
-      var(--color-surface));
+    background: linear-gradient(135deg, #DBEAFE, var(--color-surface));
     color: var(--color-text);
-    border: 1px solid color-mix(in srgb, var(--color-text) 25%, var(--color-border));
+    border: 1px solid color-mix(in srgb, var(--color-accent) 25%, var(--color-border));
     border-radius: var(--radius);
     padding: 2rem;
     box-shadow: var(--shadow-lg);
   }
-  .card-highlight .badge { color: var(--color-text); opacity: .7; background: transparent; }
+  .card-highlight .badge { color: var(--color-accent); opacity: .85; background: transparent; }
 
   /* =========== Module immersif ===========
      Wrapper haut de page utilisé sur tous les modules d'apprentissage.
@@ -233,8 +230,8 @@
     border-radius: var(--radius);
     padding: 2.25rem 2rem;
     background:
-      radial-gradient(ellipse 60% 80% at 100% 0%, rgba(99, 102, 241, 0.08), transparent 60%),
-      radial-gradient(ellipse 50% 60% at 0% 100%, rgba(91, 95, 238, 0.05), transparent 60%),
+      radial-gradient(ellipse 60% 80% at 100% 0%, rgba(37, 99, 235, 0.06), transparent 60%),
+      radial-gradient(ellipse 50% 60% at 0% 100%, rgba(37, 99, 235, 0.04), transparent 60%),
       linear-gradient(180deg, var(--color-surface-soft), var(--color-surface));
     border: 1px solid var(--color-border);
     box-shadow: var(--shadow-md);
@@ -245,8 +242,8 @@
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(transparent 95%, rgba(255, 255, 255, 0.04) 95%) 0 0 / 100% 24px,
-      linear-gradient(90deg, transparent 95%, rgba(255, 255, 255, 0.04) 95%) 0 0 / 24px 100%;
+      linear-gradient(transparent 95%, rgba(0, 0, 0, 0.03) 95%) 0 0 / 100% 24px,
+      linear-gradient(90deg, transparent 95%, rgba(0, 0, 0, 0.03) 95%) 0 0 / 24px 100%;
     pointer-events: none;
     opacity: 0.45;
     mask-image: linear-gradient(180deg, rgba(0,0,0,0.6), transparent 75%);
@@ -345,7 +342,7 @@
     position: absolute;
     left: 0; top: 1.25rem; bottom: 1.25rem;
     width: 2px;
-    background: linear-gradient(180deg, var(--color-indigo), transparent);
+    background: linear-gradient(180deg, var(--color-accent), transparent);
     border-radius: 2px;
     opacity: 0.7;
   }
@@ -392,7 +389,7 @@
   }
   .segment > a:hover, .segment > button:hover { color: var(--color-text); }
   .segment > a[data-active="true"], .segment > button[data-active="true"] {
-    background: var(--color-indigo);
+    background: var(--color-accent);
     color: #ffffff;
   }
 
@@ -414,7 +411,7 @@
     text-align: center;
     border-radius: var(--radius);
     background:
-      radial-gradient(ellipse 60% 80% at 50% 0%, rgba(99, 102, 241, 0.10), transparent 70%),
+      radial-gradient(ellipse 60% 80% at 50% 0%, rgba(37, 99, 235, 0.08), transparent 70%),
       linear-gradient(180deg, var(--color-surface-soft), var(--color-card));
     border: 1px solid var(--color-border);
     padding: 2rem 1.5rem;
@@ -447,7 +444,7 @@
     width: 0.6rem;
     height: 0.6rem;
     border-radius: 50%;
-    background: var(--color-indigo);
+    background: var(--color-accent);
     box-shadow: 0 0 0 4px var(--color-card), 0 0 8px var(--color-indigo-glow);
   }
 }
@@ -457,14 +454,14 @@
   .surface-soft { background-color: var(--color-surface); }
   .text-display { font-family: var(--font-display), 'Inter', system-ui, sans-serif; }
   .text-mono { font-family: var(--font-body), 'Inter', ui-monospace, monospace; }
-  .glow-accent { text-shadow: 0 0 40px rgba(255, 255, 255, 0.25); }
+  .glow-accent { text-shadow: 0 0 40px rgba(37, 99, 235, 0.25); }
 
   .progress-bar {
     @apply h-2 rounded-full bg-bg-elev overflow-hidden;
   }
   .progress-bar > .progress-fill {
     @apply h-full transition-all duration-500 ease-smooth;
-    background: linear-gradient(90deg, var(--color-indigo), var(--color-indigo-light));
+    background: linear-gradient(90deg, var(--color-accent), var(--color-accent-soft));
   }
 
   /* ---------- Effets 3D / profondeur ---------- */
@@ -483,8 +480,8 @@
    .lift-3d:hover {
      transform: perspective(1000px) translateZ(60px) scale(1.05);
      box-shadow:
-       0 80px 150px rgba(0, 0, 0, 0.8),
-       0 20px 40px rgba(0, 0, 0, 0.6);
+       0 80px 150px rgba(0, 0, 0, 0.12),
+       0 20px 40px rgba(0, 0, 0, 0.08);
    }
 
    /* Nouvel effet : parallaxe interne pour les images dans les cartes */
@@ -501,7 +498,7 @@
     position: absolute;
     inset: -1px;
     border-radius: inherit;
-    background: radial-gradient(ellipse 60% 80% at 50% 100%, rgba(255, 255, 255, 0.10), transparent 60%);
+    background: radial-gradient(ellipse 60% 80% at 50% 100%, rgba(37, 99, 235, 0.08), transparent 60%);
     pointer-events: none;
     z-index: -1;
     filter: blur(8px);
@@ -511,16 +508,16 @@
   /* Subdivision "engraved" / métal brossé */
   .brushed {
     background-image:
-      linear-gradient(180deg, rgba(255,255,255,0.04), transparent 30%, transparent 70%, rgba(0,0,0,0.4)),
-      repeating-linear-gradient(90deg, rgba(255,255,255,0.012) 0 1px, transparent 1px 3px);
+      linear-gradient(180deg, rgba(255,255,255,0.5), transparent 30%, transparent 70%, rgba(0,0,0,0.03)),
+      repeating-linear-gradient(90deg, rgba(0,0,0,0.02) 0 1px, transparent 1px 3px);
   }
 
-  /* Grille technique subtile */
+  /* Grille technique subtile (dot grid style charte) */
   .grid-tech {
     background-image:
-      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
-    background-size: 28px 28px;
+      radial-gradient(circle, #bbb 0.6px, transparent 0.6px);
+    background-size: 40px 40px;
+    opacity: 0.25;
   }
 
   /* Vignette douce */
@@ -529,7 +526,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.45) 100%);
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.06) 100%);
   }
 
   /* Animations immersives subtiles */
@@ -550,7 +547,7 @@
     100% { background-position: 200% 0; }
   }
   .progress-fill-shimmer {
-    background-image: linear-gradient(90deg, var(--color-text) 0%, color-mix(in srgb, var(--color-text) 65%, transparent) 50%, var(--color-text) 100%);
+    background-image: linear-gradient(90deg, var(--color-accent) 0%, color-mix(in srgb, var(--color-accent) 65%, transparent) 50%, var(--color-accent) 100%);
     background-size: 200% 100%;
     animation: shimmer-bar 3s linear infinite;
   }
@@ -575,22 +572,22 @@
   .bg-bg-card { background-color: var(--color-card); }
   .text-text-soft { color: var(--color-text); opacity: 0.7; }
   .text-text-mute { color: var(--color-muted); }
-  .border-brand-blue { border-color: var(--color-text); }
-  .text-brand-blue { color: var(--color-text); }
-  .bg-brand-blue { background-color: var(--color-text); }
-  .border-success\/15 { border-color: rgba(255, 255, 255, 0.15); }
-  .border-success\/25 { border-color: rgba(255, 255, 255, 0.25); }
-  .border-success\/30 { border-color: rgba(255, 255, 255, 0.30); }
-  .bg-success\/5, .bg-success\/10, .bg-success\/15 { background-color: rgba(255, 255, 255, 0.10); }
-  .text-success { color: var(--color-text); }
-  .border-warning\/25, .border-warning\/30 { border-color: rgba(255, 255, 255, 0.25); }
-  .bg-warning\/5, .bg-warning\/10, .bg-warning\/15 { background-color: rgba(255, 255, 255, 0.10); }
-  .text-warning { color: var(--color-text); }
-  .border-danger\/25, .border-danger\/30 { border-color: rgba(255, 255, 255, 0.25); }
-  .bg-danger\/5, .bg-danger\/10, .bg-danger\/15 { background-color: rgba(255, 255, 255, 0.10); }
-  .text-danger { color: var(--color-text); }
-  .border-accent\/25, .border-accent\/30, .border-accent\/40 { border-color: rgba(255, 255, 255, 0.30); }
-  .bg-accent\/5, .bg-accent\/10, .bg-accent\/15 { background-color: rgba(255, 255, 255, 0.10); }
+  .border-brand-blue { border-color: var(--color-accent); }
+  .text-brand-blue { color: var(--color-accent); }
+  .bg-brand-blue { background-color: var(--color-accent); }
+  .border-success\/15 { border-color: rgba(16, 185, 129, 0.15); }
+  .border-success\/25 { border-color: rgba(16, 185, 129, 0.25); }
+  .border-success\/30 { border-color: rgba(16, 185, 129, 0.30); }
+  .bg-success\/5, .bg-success\/10, .bg-success\/15 { background-color: rgba(16, 185, 129, 0.10); }
+  .text-success { color: var(--color-success); }
+  .border-warning\/25, .border-warning\/30 { border-color: rgba(245, 158, 11, 0.25); }
+  .bg-warning\/5, .bg-warning\/10, .bg-warning\/15 { background-color: rgba(245, 158, 11, 0.10); }
+  .text-warning { color: var(--color-gold); }
+  .border-danger\/25, .border-danger\/30 { border-color: rgba(220, 38, 38, 0.25); }
+  .bg-danger\/5, .bg-danger\/10, .bg-danger\/15 { background-color: rgba(220, 38, 38, 0.10); }
+  .text-danger { color: #DC2626; }
+  .border-accent\/25, .border-accent\/30, .border-accent\/40 { border-color: rgba(37, 99, 235, 0.30); }
+  .bg-accent\/5, .bg-accent\/10, .bg-accent\/15 { background-color: rgba(37, 99, 235, 0.10); }
 }
 
 @layer utilities {

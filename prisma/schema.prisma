@@ -256,6 +256,16 @@ model Review {
   @@index([createdAt])
 }
 
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  source    String   @default("parcours-technicien-sav")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
 model PageView {
   id        String   @id @default(cuid())
   url       String

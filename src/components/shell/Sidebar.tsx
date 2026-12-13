@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { isAdminUser } from '@/lib/admin';
 import {
   LayoutDashboard, BookOpen, Compass, Brain, FileCheck2, MessageSquareQuote,
   Stethoscope, PcCase, Library, BarChart3, TrendingUp, User, Settings, Wrench,
@@ -149,7 +150,7 @@ export function Sidebar() {
           <div className="mx-1 mb-3" style={{ height: '1px', background: 'var(--color-border-soft)' }} />
           <ul className="space-y-0.5">
             {ACCOUNT_ITEMS.map(renderItem)}
-            {userId === 'cmt6fgcg50000ju04upia45gp' && renderItem({ href: '/admin', label: 'Admin', icon: Settings })}
+            {isAdminUser(userId) && renderItem({ href: '/admin', label: 'Admin', icon: Settings })}
           </ul>
         </div>
       </nav>

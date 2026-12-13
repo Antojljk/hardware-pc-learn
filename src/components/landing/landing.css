@@ -7,16 +7,16 @@
    ===================================================================== */
 
 .l-landing {
-  /* Palette monochrome premium noir/blanc/gris — propre à la landing */
-  --l-color-bg: #000000;
-  --l-color-text: #ffffff;
-  --l-color-accent: #ffffff;
-  --l-color-muted: #9ca3af;
-  --l-color-surface: #0f0f10;
-  --l-color-border: #262626;
-  --l-color-btn-bg: #ffffff;
-  --l-color-btn-text: #000000;
-  --l-color-indigo: #818CF8;
+  /* Palette HardwarePC — charte motion design (clair + bleu) */
+  --l-color-bg: #F5F5F5;
+  --l-color-text: #0A0A0A;
+  --l-color-accent: #2563EB;
+  --l-color-muted: #6B7280;
+  --l-color-surface: #FFFFFF;
+  --l-color-border: #E5E7EB;
+  --l-color-btn-bg: #2563EB;
+  --l-color-btn-text: #FFFFFF;
+  --l-color-indigo: #2563EB;
   --l-color-gold: #F59E0B;
 
   /* Typographie : Space Grotesk (display) + Inter (body) via next/font CSS variables */
