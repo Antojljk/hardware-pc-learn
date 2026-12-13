@@ -195,11 +195,11 @@ export function ExamRunner({ exam, questions }: { exam: { slug: string; duration
         <div className="relative">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] text-muted uppercase tracking-wider">{q.category}</span>
+              <span className="font-mono text-xs text-muted uppercase tracking-wider">{q.category}</span>
               <span className="opacity-30 text-muted">·</span>
-              <span className="font-mono text-[11px] text-muted uppercase tracking-wider">{q.difficulty}</span>
+              <span className="font-mono text-xs text-muted uppercase tracking-wider">{q.difficulty}</span>
             </div>
-            <span className="text-[10px] text-faint tabular-nums font-mono">
+            <span className="text-xs text-faint tabular-nums font-mono">
               {String(index + 1).padStart(2, '0')}/{String(questions.length).padStart(2, '0')}
             </span>
           </div>

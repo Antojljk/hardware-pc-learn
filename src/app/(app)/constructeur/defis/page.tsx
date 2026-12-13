@@ -38,7 +38,7 @@ export default async function ChallengesPage() {
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full sm:w-auto sm:min-w-[360px]">
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Layers className="w-3.5 h-3.5" /> Défis
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -46,7 +46,7 @@ export default async function ChallengesPage() {
               </div>
             </div>
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <History className="w-3.5 h-3.5" /> Builds
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -54,7 +54,7 @@ export default async function ChallengesPage() {
               </div>
             </div>
             <div className="rounded-2xl border border-text/30 bg-text/8 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Trophy className="w-3.5 h-3.5" /> Meilleur
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -129,7 +129,7 @@ export default async function ChallengesPage() {
                 </ul>
 
                 <div className="flex items-center justify-between pt-3 border-t border-border">
-                  <span className="text-[10px] text-muted uppercase tracking-wider tabular-nums">
+                  <span className="text-xs text-muted uppercase tracking-wider tabular-nums">
                     {constraintCount} contrainte{constraintCount > 1 ? 's' : ''}
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-sm text-text">

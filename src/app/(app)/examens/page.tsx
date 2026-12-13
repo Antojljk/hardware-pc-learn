@@ -53,7 +53,7 @@ export default async function ExamsPage() {
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full sm:w-auto sm:min-w-[360px]">
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <ListChecks className="w-3.5 h-3.5" /> Examens
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -61,7 +61,7 @@ export default async function ExamsPage() {
               </div>
             </div>
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Activity className="w-3.5 h-3.5" /> Tentatives
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -69,7 +69,7 @@ export default async function ExamsPage() {
               </div>
             </div>
             <div className="rounded-2xl border border-text/30 bg-text/8 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Trophy className="w-3.5 h-3.5" /> Réussite
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -104,7 +104,7 @@ export default async function ExamsPage() {
 
               <div className="grid grid-cols-2 gap-2 mb-4">
                 <div className="rounded-xl border border-border bg-bg-elev/60 p-2.5">
-                  <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+                  <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                     <FileCheck2 className="w-3 h-3" /> Questions
                   </div>
                   <div className="mt-0.5 font-display text-base font-semibold tabular-nums text-text">
@@ -112,7 +112,7 @@ export default async function ExamsPage() {
                   </div>
                 </div>
                 <div className="rounded-xl border border-border bg-bg-elev/60 p-2.5">
-                  <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+                  <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                     <Clock className="w-3 h-3" /> Durée
                   </div>
                   <div className="mt-0.5 font-display text-base font-semibold tabular-nums text-text">
@@ -169,7 +169,7 @@ export default async function ExamsPage() {
                     <span className="text-xs text-muted tabular-nums w-10 text-right">
                       {a.score}/{a.total}
                     </span>
-                    <span className={`badge ${pass ? 'border-text/40' : 'badge-muted'} uppercase text-[10px]`}>
+                    <span className={`badge ${pass ? 'border-text/40' : 'badge-muted'} uppercase text-xs`}>
                       {pass ? 'Réussi' : 'Échoué'}
                     </span>
                   </div>

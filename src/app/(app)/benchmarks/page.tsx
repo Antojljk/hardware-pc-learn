@@ -53,7 +53,7 @@ export default async function BenchmarksPage() {
             <h2 className="section-title">Comparatif Matériel</h2>
             <p className="text-xs text-muted">Comparez deux composants et choisissez le meilleur selon l&apos;usage.</p>
           </div>
-          <span className="text-[10px] uppercase tracking-[0.14em] text-faint">01 · Comparaison</span>
+          <span className="text-xs uppercase tracking-[0.14em] text-faint">01 · Comparaison</span>
         </div>
         <div className="module-frame">
           <ComparisonAvsB />
@@ -66,7 +66,7 @@ export default async function BenchmarksPage() {
             <h2 className="section-title">Analyseur de Frametime</h2>
             <p className="text-xs text-muted">Identifiez les saccades (stutters) via le temps de rendu des images.</p>
           </div>
-          <span className="text-[10px] uppercase tracking-[0.14em] text-faint">02 · Fluidité</span>
+          <span className="text-xs uppercase tracking-[0.14em] text-faint">02 · Fluidité</span>
         </div>
         <div className="module-frame">
           <FrametimeAnalyzer />
@@ -79,7 +79,7 @@ export default async function BenchmarksPage() {
             <h2 className="section-title">Détecteur de Bottleneck</h2>
             <p className="text-xs text-muted">Analysez les charges CPU/GPU pour trouver le facteur limitant.</p>
           </div>
-          <span className="text-[10px] uppercase tracking-[0.14em] text-faint">03 · Diagnostic</span>
+          <span className="text-xs uppercase tracking-[0.14em] text-faint">03 · Diagnostic</span>
         </div>
         <div className="module-frame">
           <BottleneckDetector />
@@ -92,7 +92,7 @@ export default async function BenchmarksPage() {
             <h2 className="section-title">Analyse du 1% Low</h2>
             <p className="text-xs text-muted">Interprétez la différence entre moyenne et chutes de FPS.</p>
           </div>
-          <span className="text-[10px] uppercase tracking-[0.14em] text-faint">04 · Stabilité</span>
+          <span className="text-xs uppercase tracking-[0.14em] text-faint">04 · Stabilité</span>
         </div>
         <div className="module-frame">
           <LowOneAnalysis />

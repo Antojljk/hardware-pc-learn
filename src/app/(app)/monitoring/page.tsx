@@ -52,7 +52,7 @@ export default async function MonitoringPage() {
             <h2 className="section-title">Simulateur de Capteurs</h2>
             <p className="text-xs text-muted">Observez comment les métriques évoluent selon la charge.</p>
           </div>
-          <span className="text-[10px] uppercase tracking-[0.14em] text-faint">01 · Simulation</span>
+          <span className="text-xs uppercase tracking-[0.14em] text-faint">01 · Simulation</span>
         </div>
         <div className="module-frame">
           <MonitoringSimulator />
@@ -65,7 +65,7 @@ export default async function MonitoringPage() {
             <h2 className="section-title">Diagnostic : Trouve la panne</h2>
             <p className="text-xs text-muted">Analysez les chiffres et identifiez le problème matériel.</p>
           </div>
-          <span className="text-[10px] uppercase tracking-[0.14em] text-faint">02 · Exercice</span>
+          <span className="text-xs uppercase tracking-[0.14em] text-faint">02 · Exercice</span>
         </div>
         <div className="module-frame">
           <FaultFinder />
@@ -78,7 +78,7 @@ export default async function MonitoringPage() {
             <h2 className="section-title">Analyse de Courbe</h2>
             <p className="text-xs text-muted">Interprétez le comportement thermique d&apos;un CPU.</p>
           </div>
-          <span className="text-[10px] uppercase tracking-[0.14em] text-faint">03 · Analyse</span>
+          <span className="text-xs uppercase tracking-[0.14em] text-faint">03 · Analyse</span>
         </div>
         <div className="module-frame">
           <TempCurveAnalysis />

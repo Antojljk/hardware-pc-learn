@@ -127,17 +127,17 @@ export function ClientSimulator() {
                   'bg-text/10 border-text/30 text-text'
                 }`}>
                   {isClient && (
-                    <div className="text-[10px] uppercase tracking-wider text-muted mb-1.5 flex items-center gap-1.5 font-semibold">
+                    <div className="text-xs uppercase tracking-wider text-muted mb-1.5 flex items-center gap-1.5 font-semibold">
                       <MessageCircle className="w-3 h-3" /> Client
                     </div>
                   )}
                   {isEval && (
-                    <div className="text-[10px] uppercase tracking-wider text-muted mb-1.5 flex items-center gap-1.5 font-semibold">
+                    <div className="text-xs uppercase tracking-wider text-muted mb-1.5 flex items-center gap-1.5 font-semibold">
                       <Sparkles className="w-3 h-3" /> Évaluation
                     </div>
                   )}
                   {isTech && (
-                    <div className="text-[10px] uppercase tracking-wider text-muted mb-1.5 flex items-center gap-1.5 font-semibold">
+                    <div className="text-xs uppercase tracking-wider text-muted mb-1.5 flex items-center gap-1.5 font-semibold">
                       <User className="w-3 h-3" /> Technicien (toi)
                     </div>
                   )}

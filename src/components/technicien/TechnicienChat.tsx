@@ -84,7 +84,7 @@ export function TechnicienChat({
             <div className="w-10 h-10 rounded-full bg-text text-bg grid place-items-center font-bold">C</div>
             <div>
               <h3 className="font-semibold text-sm">Client {scenario.title}</h3>
-              <div className="flex items-center gap-1 text-[10px] text-muted uppercase tracking-wider">
+              <div className="flex items-center gap-1 text-xs text-muted uppercase tracking-wider">
                 <Clock className="w-3 h-3" /> {Math.floor((Date.now() - startTime) / 1000)}s
               </div>
             </div>

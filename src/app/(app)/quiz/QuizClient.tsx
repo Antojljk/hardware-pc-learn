@@ -155,18 +155,18 @@ export function QuizClient({ initialCategory, mode }: { initialCategory?: string
               {finalResult.reviews.map((r, i) => (
                 <li key={r.questionId} className="p-4 rounded-2xl bg-bg-elev/60 border border-border">
                   <div className="flex items-start gap-3 mb-2">
-                    <span className="font-mono text-[11px] text-muted mt-0.5 shrink-0 tabular-nums">
+                    <span className="font-mono text-xs text-muted mt-0.5 shrink-0 tabular-nums">
                       {String(i + 1).padStart(2, '0')}
                     </span>
                     <div className="font-medium text-[15px] leading-snug">{r.prompt}</div>
                   </div>
                   <div className="grid sm:grid-cols-2 gap-2 text-sm ml-7">
                     <div className="p-2.5 rounded-xl bg-bg-card border border-border">
-                      <div className="text-[10px] uppercase tracking-wider text-muted mb-1">Ta réponse</div>
+                      <div className="text-xs uppercase tracking-wider text-muted mb-1">Ta réponse</div>
                       <div className="text-text-soft">{String(r.yourAnswer)}</div>
                     </div>
                     <div className="p-2.5 rounded-xl bg-text/8 border border-text/30">
-                      <div className="text-[10px] uppercase tracking-wider text-muted mb-1">Bonne réponse</div>
+                      <div className="text-xs uppercase tracking-wider text-muted mb-1">Bonne réponse</div>
                       <div className="text-text font-medium">{String(r.correctAnswer)}</div>
                     </div>
                   </div>
@@ -222,15 +222,15 @@ export function QuizClient({ initialCategory, mode }: { initialCategory?: string
         <div className="relative">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] text-muted uppercase tracking-wider">
+              <span className="font-mono text-xs text-muted uppercase tracking-wider">
                 {q.category}
               </span>
               <span className="opacity-30 text-muted">·</span>
-              <span className="font-mono text-[11px] text-muted uppercase tracking-wider">
+              <span className="font-mono text-xs text-muted uppercase tracking-wider">
                 {q.type}
               </span>
             </div>
-            <span className="text-[10px] text-faint tabular-nums font-mono">
+            <span className="text-xs text-faint tabular-nums font-mono">
               {String(index + 1).padStart(2, '0')}/{String(questions.length).padStart(2, '0')}
             </span>
           </div>

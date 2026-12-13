@@ -29,10 +29,10 @@ const config: Config = {
         text: {
           DEFAULT: '#0A0A0A',
           soft: '#374151',
-          mute: '#6B7280',
+          mute: '#4B5563',
         },
-        muted: '#6B7280',
-        faint: '#9CA3AF',
+        muted: '#4B5563',
+        faint: '#6B7280',
         success: '#10B981',
         warning: '#F59E0B',
         danger: '#DC2626',
@@ -44,9 +44,13 @@ const config: Config = {
         display: ['var(--font-display)', 'Inter', 'system-ui', 'sans-serif'],
         body: ['var(--font-body)', 'Inter', 'system-ui', 'sans-serif'],
         sans: ['var(--font-body)', 'Inter', 'system-ui', 'sans-serif'],
-        mono: ['var(--font-body)', 'Inter', 'system-ui', 'monospace'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
       fontSize: {
+        // Échelle de lecture : les plus petites tailles restent lisibles.
+        xs: ['0.8125rem', { lineHeight: '1.15rem' }],   // 13px
+        sm: ['0.9375rem', { lineHeight: '1.4rem' }],    // 15px
+        base: ['1rem', { lineHeight: '1.6rem' }],       // 16px
         hero: ['clamp(2.5rem, 6vw, 5rem)', { lineHeight: '1.02', letterSpacing: '-0.02em' }],
         heading: ['clamp(1.75rem, 3.5vw, 3rem)', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
         display: ['1.125rem', { lineHeight: '1.35', letterSpacing: '-0.01em' }],

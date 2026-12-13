@@ -74,10 +74,10 @@ export default async function ParcoursTechnicienSavPage() {
     <div className="space-y-6">
       <section className="module-hero">
         <Link
-          href="/parcours"
+          href="/dashboard"
           className="inline-flex items-center gap-1 text-xs text-muted hover:text-text transition-colors"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Tous les parcours
+          <ArrowLeft className="w-3.5 h-3.5" /> Tableau de bord
         </Link>
 
         <div className="module-eyebrow mt-4">
@@ -112,11 +112,9 @@ export default async function ParcoursTechnicienSavPage() {
             </span>
             <span>{pct} %</span>
           </div>
-          <div className="h-1.5 rounded-full bg-bg-elev overflow-hidden">
+          <div className="h-1.5 rounded-full bg-bg-soft overflow-hidden">
             <div
-              className={`h-full bg-text transition-all duration-500 ease-smooth ${
-                pct > 0 && pct < 100 ? 'progress-fill-shimmer' : ''
-              }`}
+              className="h-full rounded-full bg-gradient-to-r from-accent to-accent-soft transition-all duration-500 ease-smooth"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -142,7 +140,8 @@ export default async function ParcoursTechnicienSavPage() {
           return (
             <article
               key={module.slug}
-              className={`module-frame anim-rise anim-rise-${(i % 4) + 1}`}
+              id={`semaine-${module.week}`}
+              className={`module-frame anim-rise anim-rise-${(i % 4) + 1} scroll-mt-24`}
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="module-eyebrow">Semaine {module.week}</span>

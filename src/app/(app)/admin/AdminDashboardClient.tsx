@@ -133,8 +133,8 @@ export default function AdminDashboardClient({ initialData }: { initialData: any
                        {recentViews?.map((v: { url: string; email: string | null; createdAt: Date }, i: number) => (
                         <tr key={i} className="hover:bg-bg-elev/50">
                           <td className="p-2 font-medium text-xs">{v.email || 'Anonyme'}</td>
-                          <td className="p-2 font-mono text-[10px] text-muted truncate max-w-[150px]">{v.url}</td>
-                          <td className="p-2 text-right text-[10px] text-muted">
+                          <td className="p-2 font-mono text-xs text-muted truncate max-w-[150px]">{v.url}</td>
+                          <td className="p-2 text-right text-xs text-muted">
                             {new Date(v.createdAt).toLocaleDateString()}
                           </td>
                         </tr>
@@ -162,7 +162,7 @@ export default function AdminDashboardClient({ initialData }: { initialData: any
                     </div>
                     <div>
                       <div className="text-sm font-semibold">{i.label}</div>
-                      <div className="text-[11px] text-muted">{i.desc}</div>
+                      <div className="text-xs text-muted">{i.desc}</div>
                     </div>
                   </div>
                    <div className="font-display text-lg font-bold tabular-nums">{i.count}</div>
@@ -257,11 +257,11 @@ export default function AdminDashboardClient({ initialData }: { initialData: any
              </div>
             <div className="grid grid-cols-2 gap-2 mt-3">
                 <div className="p-2 rounded-lg border border-border text-center">
-                  <div className="text-[10px] text-muted">Entretiens (7j)</div>
+                  <div className="text-xs text-muted">Entretiens (7j)</div>
                   <div className="text-sm font-bold tabular-nums">{recentInterviews}</div>
                 </div>
                 <div className="p-2 rounded-lg border border-border text-center">
-                  <div className="text-[10px] text-muted">Diagnostics (7j)</div>
+                  <div className="text-xs text-muted">Diagnostics (7j)</div>
                   <div className="text-sm font-bold tabular-nums">{recentDiagnostics}</div>
                 </div>
             </div>

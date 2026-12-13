@@ -101,7 +101,7 @@ export function DiagnosticRunner({
             <ul className="text-sm space-y-2 text-text-soft">
               {result.evaluation.good.map((s: string, i: number) => (
                 <li key={i} className="flex items-start gap-2.5 p-2 rounded-lg bg-bg-elev/40">
-                  <span className="font-mono text-[10px] text-muted mt-0.5 shrink-0 w-5 tabular-nums">
+                  <span className="font-mono text-xs text-muted mt-0.5 shrink-0 w-5 tabular-nums">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <span>{s}</span>
@@ -119,7 +119,7 @@ export function DiagnosticRunner({
             <ul className="text-sm space-y-2 text-text-soft">
               {result.evaluation.missed.map((s: string, i: number) => (
                 <li key={i} className="flex items-start gap-2.5 p-2 rounded-lg bg-bg-elev/40">
-                  <span className="font-mono text-[10px] text-muted mt-0.5 shrink-0 w-5 tabular-nums">
+                  <span className="font-mono text-xs text-muted mt-0.5 shrink-0 w-5 tabular-nums">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <span>{s}</span>
@@ -140,7 +140,7 @@ export function DiagnosticRunner({
             <ul className="text-sm space-y-2 text-text-soft">
               {result.evaluation.wrong.map((s: string, i: number) => (
                 <li key={i} className="flex items-start gap-2.5 p-2 rounded-lg bg-bg-elev/40">
-                  <span className="font-mono text-[10px] text-muted mt-0.5 shrink-0 w-5 tabular-nums">
+                  <span className="font-mono text-xs text-muted mt-0.5 shrink-0 w-5 tabular-nums">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <span>{s}</span>
@@ -209,7 +209,7 @@ export function DiagnosticRunner({
             <ul className="grid sm:grid-cols-2 gap-2 text-sm">
               {symptoms.map((s, i) => (
                 <li key={i} className="flex items-start gap-2.5 p-2.5 rounded-xl bg-bg-elev/60 border border-border">
-                  <span className="w-6 h-6 rounded-md grid place-items-center bg-bg-card border border-border text-[10px] font-mono text-muted shrink-0 mt-0.5 tabular-nums">
+                  <span className="w-6 h-6 rounded-md grid place-items-center bg-bg-card border border-border text-xs font-mono text-muted shrink-0 mt-0.5 tabular-nums">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <span className="text-text-soft leading-relaxed">{s}</span>
@@ -248,7 +248,7 @@ export function DiagnosticRunner({
                     )}>{i + 1}</span>
                     <span className="flex-1 text-sm text-text leading-relaxed">{s.label}</span>
                     {ideal && (
-                      <span className="text-[10px] uppercase tracking-wider text-muted px-1.5 py-0.5 rounded-full bg-bg-card border border-border">
+                      <span className="text-xs uppercase tracking-wider text-muted px-1.5 py-0.5 rounded-full bg-bg-card border border-border">
                         Idéal
                       </span>
                     )}

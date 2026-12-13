@@ -24,11 +24,11 @@ const SITE_URL = 'https://hardware-pc-learn.vercel.app';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'HardwarePC — Apprends le hardware PC',
+    default: 'HardwarePC — Devenir technicien SAV en 12 semaines',
     template: '%s · HardwarePC',
   },
   description:
-    "Plateforme d'apprentissage interactive du hardware informatique : cours, quiz, examens, entretiens blancs, diagnostics PC et constructeur de configuration.",
+    'Parcours guidé de 12 semaines pour devenir technicien SAV PC : cours, diagnostics, études de cas, examens blancs et mises en situation client.',
   applicationName: 'HardwarePC',
   alternates: {
     canonical: '/',
@@ -52,16 +52,16 @@ export const metadata: Metadata = {
     locale: 'fr_FR',
     url: SITE_URL,
     siteName: 'HardwarePC',
-    title: 'HardwarePC — Apprends le hardware PC',
+    title: 'HardwarePC — Devenir technicien SAV en 12 semaines',
     description:
-      "Plateforme d'apprentissage interactive du hardware informatique : cours, quiz, examens, entretiens blancs, diagnostics PC et constructeur de configuration.",
+      'Parcours guidé de 12 semaines pour devenir technicien SAV PC : cours, diagnostics, études de cas, examens blancs et mises en situation client.',
     images: [{ url: `${SITE_URL}/og-image.png`, width: 1200, height: 630, alt: 'HardwarePC' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'HardwarePC — Apprends le hardware PC',
+    title: 'HardwarePC — Devenir technicien SAV en 12 semaines',
     description:
-      "Plateforme d'apprentissage interactive du hardware informatique : cours, quiz, examens, entretiens blancs, diagnostics PC et constructeur de configuration.",
+      'Parcours guidé de 12 semaines pour devenir technicien SAV PC : cours, diagnostics, études de cas, examens blancs et mises en situation client.',
     images: [`${SITE_URL}/og-image.png`],
   },
 };

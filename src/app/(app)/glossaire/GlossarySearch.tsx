@@ -93,11 +93,11 @@ export function GlossarySearch({ terms, initial }: { terms: Term[]; initial: str
                   </summary>
                   <div className="relative mt-3 space-y-2.5 text-sm">
                     <div className="rounded-xl border border-border bg-bg-elev/60 p-3">
-                      <div className="text-[10px] uppercase tracking-wider text-muted mb-1">Simple</div>
+                      <div className="text-xs uppercase tracking-wider text-muted mb-1">Simple</div>
                       <p className="text-text">{t.simple}</p>
                     </div>
                     <div className="rounded-xl border border-border bg-bg-elev/60 p-3">
-                      <div className="text-[10px] uppercase tracking-wider text-muted mb-1">Technique</div>
+                      <div className="text-xs uppercase tracking-wider text-muted mb-1">Technique</div>
                       <p className="text-text-soft">{t.technical}</p>
                     </div>
                     {t.example && (

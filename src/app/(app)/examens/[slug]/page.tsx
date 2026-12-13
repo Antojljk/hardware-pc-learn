@@ -33,7 +33,7 @@ export default async function ExamRunnerPage({ params }: { params: { slug: strin
 
           <div className="grid grid-cols-3 gap-2 w-full sm:w-auto sm:min-w-[320px]">
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-2.5">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <ListChecks className="w-3 h-3" /> Q.
               </div>
               <div className="mt-0.5 font-display text-lg font-semibold tabular-nums text-text">
@@ -41,7 +41,7 @@ export default async function ExamRunnerPage({ params }: { params: { slug: strin
               </div>
             </div>
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-2.5">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Clock className="w-3 h-3" /> Durée
               </div>
               <div className="mt-0.5 font-display text-lg font-semibold tabular-nums text-text">
@@ -49,7 +49,7 @@ export default async function ExamRunnerPage({ params }: { params: { slug: strin
               </div>
             </div>
             <div className="rounded-2xl border border-text/30 bg-text/8 backdrop-blur p-2.5">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Target className="w-3 h-3" /> Seuil
               </div>
               <div className="mt-0.5 font-display text-lg font-semibold tabular-nums text-text">

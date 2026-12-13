@@ -129,7 +129,7 @@ export function TutorClient({ initialQuota }: Props) {
                 }`}
               >
                 {!isUser && (
-                  <div className="text-[10px] uppercase tracking-wider text-muted mb-1.5 font-semibold">
+                  <div className="text-xs uppercase tracking-wider text-muted mb-1.5 font-semibold">
                     Tuteur
                   </div>
                 )}

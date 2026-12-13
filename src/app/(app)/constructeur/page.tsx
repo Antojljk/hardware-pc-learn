@@ -64,7 +64,7 @@ export default async function ConstructeurPage() {
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full sm:w-auto sm:min-w-[360px]">
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Layers className="w-3.5 h-3.5" /> Références
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -72,7 +72,7 @@ export default async function ConstructeurPage() {
               </div>
             </div>
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Cpu className="w-3.5 h-3.5" /> Marques
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -83,7 +83,7 @@ export default async function ConstructeurPage() {
               href="/constructeur/defis"
               className="rounded-2xl border border-text/30 bg-text/8 backdrop-blur p-3 group hover:bg-text/12 transition-colors"
             >
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Sparkles className="w-3.5 h-3.5" /> Défis
               </div>
               <div className="mt-1.5 font-display text-sm font-semibold text-text inline-flex items-center gap-1.5">

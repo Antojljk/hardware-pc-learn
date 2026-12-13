@@ -101,7 +101,7 @@ export function BuildClient({ components }: { components: ComponentLite[] }) {
                 <span
                   key={t.key}
                   className={cn(
-                    'inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border tabular-nums',
+                    'inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border tabular-nums',
                     filled
                       ? 'border-text/40 bg-text/10 text-text'
                       : 'border-border bg-bg-elev text-muted'
@@ -137,7 +137,7 @@ export function BuildClient({ components }: { components: ComponentLite[] }) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="font-display text-base font-semibold tracking-tight">{t.label}</h3>
-                  <p className="text-[11px] text-muted">{opts.length} références</p>
+                  <p className="text-xs text-muted">{opts.length} références</p>
                 </div>
                 {selectedComp && (
                   <span className="badge-accent truncate max-w-[200px]">
@@ -160,7 +160,7 @@ export function BuildClient({ components }: { components: ComponentLite[] }) {
                       )}
                     >
                       <div className="text-sm font-medium truncate">{o.brand} {o.model}</div>
-                      <div className="text-[11px] text-muted truncate mt-0.5">
+                      <div className="text-xs text-muted truncate mt-0.5">
                         {Object.entries(o.specs).slice(0, 3).map(([k, v]) => `${k}: ${v}`).join(' · ')}
                       </div>
                       <div className="mt-1.5 flex items-center justify-between">
@@ -171,7 +171,7 @@ export function BuildClient({ components }: { components: ComponentLite[] }) {
                             href={`https://www.amazon.fr/s?k=${encodeURIComponent(o.brand + ' ' + o.model)}&tag=${process.env.NEXT_PUBLIC_AMAZON_TAG || ''}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[10px] text-muted hover:text-text underline underline-offset-2 transition-colors"
+                            className="text-xs text-muted hover:text-text underline underline-offset-2 transition-colors"
                           >
                             Voir sur Amazon
                           </a>
@@ -202,7 +202,7 @@ export function BuildClient({ components }: { components: ComponentLite[] }) {
                   key={t.key}
                   className="flex items-center justify-between gap-3 py-2 border-b border-border last:border-0"
                 >
-                  <span className="text-muted text-[10px] uppercase tracking-wider shrink-0">
+                  <span className="text-muted text-xs uppercase tracking-wider shrink-0">
                     {t.label}
                   </span>
                   <span className="font-medium text-right truncate min-w-0">
@@ -215,7 +215,7 @@ export function BuildClient({ components }: { components: ComponentLite[] }) {
           <div className="hair-rule my-3" />
           <div className="flex items-end justify-between gap-3">
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-muted flex items-center gap-1">
+              <div className="text-xs uppercase tracking-wider text-muted flex items-center gap-1">
                 <Wallet className="w-3 h-3" /> Total
               </div>
               <div className="font-display text-3xl font-semibold tabular-nums tracking-tight">
@@ -223,7 +223,7 @@ export function BuildClient({ components }: { components: ComponentLite[] }) {
               </div>
             </div>
             <div className="text-right">
-              <div className="text-[10px] uppercase tracking-wider text-muted">Conso.</div>
+              <div className="text-xs uppercase tracking-wider text-muted">Conso.</div>
               <div className="font-display text-sm font-semibold tabular-nums text-text-soft">
                 ~{check.totalPower} W
               </div>
@@ -332,7 +332,7 @@ function ScoreRow({ label, value }: { label: string; value: number }) {
   const v = Math.round(value);
   return (
     <div className="p-3 rounded-xl bg-bg-elev border border-border">
-      <div className="text-muted text-[10px] uppercase tracking-wider">{label}</div>
+      <div className="text-muted text-xs uppercase tracking-wider">{label}</div>
       <div className="font-display font-semibold text-base tabular-nums mt-1 inline-flex items-baseline gap-1">
         {v}
         <span className="text-muted text-xs font-normal">/100</span>

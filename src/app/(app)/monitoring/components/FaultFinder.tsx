@@ -90,7 +90,7 @@ export default function FaultFinder() {
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 animate-in fade-in slide-in-from-bottom-2 duration-700">
             {Object.entries(metrics).map(([key, value]) => (
               <div key={key} className="rounded-xl border border-border bg-bg-elev/50 p-3 transition-all hover:border-text/30">
-                <div className="text-[10px] uppercase tracking-wider text-muted mb-1">{key.replace(/([A-Z])/g, ' $1')}</div>
+                <div className="text-xs uppercase tracking-wider text-muted mb-1">{key.replace(/([A-Z])/g, ' $1')}</div>
                 <div className="font-display text-lg font-semibold tabular-nums text-text">
                   {value}{key.includes('Temp') ? '°C' : key.includes('Usage') ? '%' : key.includes('fan') ? ' RPM' : ' MHz'}
                 </div>

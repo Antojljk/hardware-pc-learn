@@ -5,7 +5,7 @@
 // redéploiement, renseigner ADMIN_USER_IDS dans l'environnement du serveur
 // (identifiants séparés par des virgules).
 //
-// ⚠️ ADMIN_USER_IDS ne doit PAS être préfixé par NEXT_PUBLIC_ : il reste
+// ADMIN_USER_IDS ne doit PAS être préfixé par NEXT_PUBLIC_ : il reste
 // côté serveur. Le composant Sidebar (client) ne voit donc que le fallback
 // ci-dessous ; pour un second admin côté UI, passer un prop `isAdmin` depuis
 // un composant serveur.

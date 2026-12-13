@@ -56,7 +56,7 @@ export default function BottleneckDetector() {
       <div className="grid grid-cols-3 gap-3">
         {Object.entries(scenario.metrics).map(([key, value]) => (
           <div key={key} className="rounded-xl border border-border bg-bg-elev/50 p-3 text-center">
-            <div className="text-[10px] uppercase tracking-wider text-muted mb-1">{key.replace('Usage', ' Load')}</div>
+            <div className="text-xs uppercase tracking-wider text-muted mb-1">{key.replace('Usage', ' Load')}</div>
             <div className="font-display text-xl font-semibold tabular-nums text-text">
               {value}{key === 'fps' ? ' FPS' : '%'}
             </div>

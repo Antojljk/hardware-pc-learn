@@ -51,11 +51,11 @@ export default function LowOneAnalysis() {
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4">
         <div className="rounded-2xl border border-border bg-bg-elev/50 p-5 text-center">
-          <div className="text-[10px] uppercase tracking-wider text-muted mb-1">FPS Moyen</div>
+          <div className="text-xs uppercase tracking-wider text-muted mb-1">FPS Moyen</div>
           <div className="font-display text-4xl font-semibold tabular-nums text-text">{exp.avgFps}</div>
         </div>
         <div className="rounded-2xl border border-border bg-bg-elev/50 p-5 text-center">
-          <div className="text-[10px] uppercase tracking-wider text-muted mb-1">1% Low</div>
+          <div className="text-xs uppercase tracking-wider text-muted mb-1">1% Low</div>
           <div className="font-display text-4xl font-semibold tabular-nums text-text">{exp.low1}</div>
         </div>
       </div>

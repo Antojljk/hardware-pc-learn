@@ -122,7 +122,7 @@ export default async function ProfilePage() {
           </div>
           <div className="space-y-3">
             <div className="flex items-end justify-between gap-3">
-              <div className="text-[11px] uppercase tracking-wider text-muted">
+              <div className="text-xs uppercase tracking-wider text-muted">
                 Progression globale
               </div>
               <div className="font-display text-2xl font-semibold tabular-nums tracking-tight">
@@ -135,7 +135,7 @@ export default async function ProfilePage() {
                 style={{ width: `${report.globalPercent}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-[11px] text-muted tabular-nums">
+            <div className="flex items-center justify-between text-xs text-muted tabular-nums">
               <span>{user.xp} XP cumulés</span>
               <span>
                 {report.level.isMax
@@ -207,7 +207,7 @@ export default async function ProfilePage() {
                           <div className="font-display font-semibold tracking-tight text-text truncate">
                             {def.label}
                           </div>
-                          <div className="text-[10px] uppercase tracking-[0.1em] text-muted truncate">
+                          <div className="text-xs uppercase tracking-[0.1em] text-muted truncate">
                             {def.short}
                           </div>
                         </div>
@@ -297,7 +297,7 @@ export default async function ProfilePage() {
                 <li key={`${item.type}-${item.id}`} className="py-2.5 flex items-center gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium truncate">{item.label}</div>
-                    <div className="text-[11px] uppercase tracking-wider text-muted">
+                    <div className="text-xs uppercase tracking-wider text-muted">
                       {formatRelative(item.createdAt)}
                     </div>
                   </div>
@@ -377,7 +377,7 @@ function StatTile({
       <div className="mt-2 font-display text-2xl font-semibold tabular-nums text-text">
         {value}
       </div>
-      <div className="text-[11px] uppercase tracking-wider text-muted mt-0.5">
+      <div className="text-xs uppercase tracking-wider text-muted mt-0.5">
         {label}
       </div>
     </div>
@@ -411,7 +411,7 @@ function InfoRow({
 }) {
   return (
     <div className="space-y-1">
-      <div className="text-[10px] uppercase tracking-[0.12em] text-muted inline-flex items-center gap-1.5">
+      <div className="text-xs uppercase tracking-[0.12em] text-muted inline-flex items-center gap-1.5">
         {Icon && <Icon className="w-3 h-3" />}
         {label}
       </div>

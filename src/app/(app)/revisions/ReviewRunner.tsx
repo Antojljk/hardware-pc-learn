@@ -80,7 +80,7 @@ export function ReviewRunner({ cards }: { cards: Card[] }) {
         <div className="module-eyebrow">Terme à mémoriser</div>
         <div className="font-display text-3xl sm:text-4xl font-semibold tracking-tight">{current.term}</div>
 
-        <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] uppercase tracking-wider text-muted">
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs uppercase tracking-wider text-muted">
           {current.reps === 0 ? (
             <span className="badge-muted">Nouvelle</span>
           ) : (

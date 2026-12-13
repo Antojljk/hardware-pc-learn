@@ -120,7 +120,7 @@ export function ChallengeClient({ components, challenge }: { components: Compone
               'rounded-2xl border backdrop-blur p-3',
               overBudget ? 'border-text/30 bg-text/8' : 'border-border bg-bg-elev/70'
             )}>
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Wallet className="w-3.5 h-3.5" /> Total
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -128,7 +128,7 @@ export function ChallengeClient({ components, challenge }: { components: Compone
               </div>
             </div>
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Sparkles className="w-3.5 h-3.5" /> Sélection
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -159,7 +159,7 @@ export function ChallengeClient({ components, challenge }: { components: Compone
                   <span
                     key={t.key}
                     className={cn(
-                      'inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full border tabular-nums',
+                      'inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border tabular-nums',
                       filled
                         ? 'border-text/40 bg-text/10 text-text'
                         : 'border-border bg-bg-elev text-muted'
@@ -196,7 +196,7 @@ export function ChallengeClient({ components, challenge }: { components: Compone
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-display text-base font-semibold tracking-tight">{t.label}</h3>
-                    <p className="text-[11px] text-muted">{opts.length} références</p>
+                    <p className="text-xs text-muted">{opts.length} références</p>
                   </div>
                   {selectedComp && (
                     <span className="badge-accent truncate max-w-[200px]">
@@ -260,7 +260,7 @@ export function ChallengeClient({ components, challenge }: { components: Compone
 
             {/* Budget bar */}
             <div className="mt-4">
-              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-muted mb-1.5">
+              <div className="flex items-center justify-between text-xs uppercase tracking-wider text-muted mb-1.5">
                 <span>Budget consommé</span>
                 <span className="tabular-nums text-text">{budgetPct}%</span>
               </div>

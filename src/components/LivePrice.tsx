@@ -28,20 +28,20 @@ export function LivePrice({ query, fallback, className }: { query: string; fallb
         <span className={cn('font-display font-semibold tabular-nums', isLive ? 'text-accent' : 'text-text')}>
           {fmtEUR(price)}
         </span>
-        {isLoading && <span className="text-[10px] text-faint animate-pulse text-mono">…</span>}
+        {isLoading && <span className="text-xs text-faint animate-pulse text-mono">…</span>}
       </div>
       {isLive && label && (
         <a
           href={url ?? '#'}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[10px] text-faint hover:text-accent transition-colors text-mono uppercase tracking-[0.1em]"
+          className="text-xs text-faint hover:text-accent transition-colors text-mono uppercase tracking-[0.1em]"
         >
           via {label} · {relativeTime(updatedAt)}
         </a>
       )}
       {!isLive && !isLoading && (
-        <span className="text-[10px] text-faint text-mono uppercase tracking-[0.1em]">Prix indisponible</span>
+        <span className="text-xs text-faint text-mono uppercase tracking-[0.1em]">Prix indisponible</span>
       )}
     </div>
   );

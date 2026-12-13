@@ -1,307 +1,395 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  Brain,
+  CheckCircle2,
+  ChevronRight,
+  Circle,
+  Compass,
+  FileCheck2,
+  FlaskConical,
+  Flame,
+  PcCase,
+  Stethoscope,
+  Target,
+  Trophy,
+  Users,
+  Wrench,
+} from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { computeDomainMastery, unlockBadges, updateStreak } from '@/lib/gamification';
 import { getLevel, DOMAINS, masteryColor } from '@/lib/xp';
-import { redirect } from 'next/navigation';
-import {
-  ArrowRight,
-  Trophy,
-  Flame,
-  Target,
-  BookOpen,
-  Brain,
-  Wrench,
-  MessageSquareQuote,
-  Cpu,
-  CircuitBoard,
-  MemoryStick,
-  HardDrive,
-  PcCase,
-  Activity,
-  ListChecks,
-} from 'lucide-react';
 import { DomainProgress } from '@/components/DomainProgress';
-
-const MODULES = [
-  { icon: Cpu,           title: 'Processeur', tag: 'CPU · Cores · Cache',  accent: 'Architecture CPU' },
-  { icon: CircuitBoard,  title: 'Carte mère', tag: 'Chipsets · Slots',     accent: 'Bus & connectique' },
-  { icon: MemoryStick,   title: 'Mémoire',    tag: 'DDR5 · Latence CAS',   accent: 'RAM · Dual Channel' },
-  { icon: HardDrive,     title: 'Stockage',   tag: 'NVMe · TLC · QLC',      accent: 'SSD · Endurance' },
-  { icon: PcCase,        title: 'Boîtier',    tag: 'Airflow · Format',      accent: 'Refroidissement' },
-];
-
-const DOMAIN_COLORS = ['text-[#818CF8]', 'text-warning', 'text-success', 'text-text', 'text-muted'];
+import { EXAMS } from '@/content/quizzes';
+import {
+  PARCOURS_TECHNICIEN_SAV,
+  SAV_CASES,
+  SAV_COURSE_COUNT,
+  SAV_COURSE_SLUGS,
+  coursesForModule,
+} from '@/content/parcours-technicien-sav';
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect('/auth');
 
-  const [
-    mastery, 
-    attempts, 
-    completedLessons, 
-    allLessons, 
-    badges, 
-    completedIdsList, 
-    _streakUpdate, 
-    _badgeUnlock
-  ] = await Promise.all([
-    computeDomainMastery(user.id),
-    prisma.quizAttempt.findMany({ where: { userId: user.id }, orderBy: { createdAt: 'desc' }, take: 5 }),
-    prisma.lessonProgress.count({ where: { userId: user.id, completed: true } }),
-    prisma.lesson.count(),
-    prisma.badgesOnUsers.findMany({ where: { userId: user.id }, include: { badge: true } }),
-    prisma.lessonProgress.findMany({ where: { userId: user.id, completed: true }, select: { lessonId: true } }),
-    updateStreak(user.id),
-    unlockBadges(user.id),
-  ]);
+  const [mastery, attempts, lessons, completed, badges, _streakUpdate, _badgeUnlock] =
+    await Promise.all([
+      computeDomainMastery(user.id),
+      prisma.quizAttempt.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+      }),
+      prisma.lesson.findMany({
+        where: { slug: { in: SAV_COURSE_SLUGS } },
+        select: { id: true, slug: true },
+      }),
+      prisma.lessonProgress.findMany({
+        where: { userId: user.id, completed: true },
+        select: { lessonId: true },
+      }),
+      prisma.badgesOnUsers.findMany({
+        where: { userId: user.id },
+        include: { badge: true },
+      }),
+      updateStreak(user.id),
+      unlockBadges(user.id),
+    ]);
 
   // To avoid unused-vars ESLint error on these:
   void _streakUpdate;
   void _badgeUnlock;
 
-  const completedIds = new Set(completedIdsList.map(l => l.lessonId));
-  
-  const nextLesson = await prisma.lesson.findFirst({
-    where: { id: { notIn: Array.from(completedIds) } },
-    orderBy: [{ trackId: 'asc' }, { order: 'asc' }],
+  const completedIds = new Set(completed.map((progress) => progress.lessonId));
+  const completedSlugs = new Set(
+    lessons.filter((lesson) => completedIds.has(lesson.id)).map((lesson) => lesson.slug),
+  );
+
+  const done = completedSlugs.size;
+  const pct = Math.round((done / Math.max(1, SAV_COURSE_COUNT)) * 100);
+
+  const orderedSlugs = PARCOURS_TECHNICIEN_SAV.modules.flatMap((m) => m.courseSlugs);
+  const nextSlug = orderedSlugs.find((slug) => !completedSlugs.has(slug)) ?? orderedSlugs[0];
+  const nextCourse = orderedSlugs.includes(nextSlug)
+    ? PARCOURS_TECHNICIEN_SAV.modules
+        .flatMap((m) => coursesForModule(m))
+        .find((course) => course.slug === nextSlug)
+    : undefined;
+  const resumeLabel =
+    done === 0
+      ? 'Commencer la semaine 1'
+      : done >= SAV_COURSE_COUNT
+        ? 'Revoir le parcours'
+        : "Reprendre où j'en suis";
+
+  const moduleStates = PARCOURS_TECHNICIEN_SAV.modules.map((module) => {
+    const courses = coursesForModule(module);
+    const moduleDone = module.courseSlugs.filter((slug) => completedSlugs.has(slug)).length;
+    return { module, courses, moduleDone };
   });
+
+  const firstIncomplete = moduleStates.findIndex(
+    ({ courses, moduleDone }) => courses.length > 0 && moduleDone < courses.length,
+  );
+  // findIndex renvoie -1 quand tout est terminé : on affiche alors la dernière semaine.
+  const activeIndex = firstIncomplete === -1 ? moduleStates.length - 1 : firstIncomplete;
+  const activeState = moduleStates[activeIndex];
+  const activeModule = activeState.module;
+  const activeCourses = activeState.courses;
+  const activeExam = activeModule.examSlug
+    ? EXAMS.find((exam) => exam.slug === activeModule.examSlug)
+    : undefined;
 
   const lvl = getLevel(user.xp);
   const avgScore = attempts.length
-    ? Math.round(attempts.reduce((s, a) => s + (a.score / Math.max(1, a.total)) * 100, 0) / attempts.length)
+    ? Math.round(
+        attempts.reduce((sum, a) => sum + (a.score / Math.max(1, a.total)) * 100, 0) /
+          attempts.length,
+      )
     : 0;
 
-  const domainEntries = DOMAINS.map(d => ({
+  const domainEntries = DOMAINS.map((d) => ({
     key: d.key,
     label: d.label,
     value: mastery[d.key] ?? 0,
   })).sort((a, b) => b.value - a.value);
 
-  const weakDomains = domainEntries.slice().sort((a, b) => a.value - b.value).filter(d => d.value < 65).slice(0, 3);
-
-  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const weakDomains = domainEntries
+    .slice()
+    .sort((a, b) => a.value - b.value)
+    .filter((d) => d.value < 65)
+    .slice(0, 3);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* ============================================================
-          HERO
+          HERO · vision parcours
           ============================================================ */}
       <section className="module-hero">
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
+        <div className="flex flex-wrap items-end justify-between gap-8">
           <div className="space-y-3 max-w-2xl">
-            <div className="module-eyebrow flex items-center gap-2">
-              <Activity className="w-3.5 h-3.5" /> Tableau de bord
+            <div className="module-eyebrow">
+              Parcours Technicien SAV · Semaine {activeModule.week} sur{' '}
+              {PARCOURS_TECHNICIEN_SAV.durationWeeks}
             </div>
-            <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight">
+            <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-text">
               Salut {user.username}
             </h1>
             <p className="text-muted text-[15px] max-w-xl leading-relaxed">
-              {today.charAt(0).toUpperCase() + today.slice(1)} — explore les composants,
-              mesure ta progression, teste tes acquis.
+              Un seul objectif&nbsp;: devenir technicien SAV. Ton programme est jalonné de
+              12 semaines, {SAV_COURSE_COUNT} cours et {SAV_CASES.length} interventions
+              complètes.
             </p>
-            <div className="flex flex-wrap gap-2 pt-2">
-              <Link href="/quiz" className="btn-primary">
-                <Brain className="w-4 h-4" /> Lancer un quiz
-              </Link>
-              <Link href="/diagnostic" className="btn-outline">
-                <Wrench className="w-4 h-4" /> Diagnostic
-              </Link>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <span className="badge-muted inline-flex items-center gap-1">
+                <BookOpen className="w-3.5 h-3.5" /> {SAV_COURSE_COUNT} cours
+              </span>
+              <span className="badge-muted inline-flex items-center gap-1">
+                <FlaskConical className="w-3.5 h-3.5" /> {SAV_CASES.length} études de cas
+              </span>
+              <span className="badge-muted inline-flex items-center gap-1">
+                <FileCheck2 className="w-3.5 h-3.5" /> 3 examens blancs
+              </span>
+            </div>
+
+            <div className="pt-3 max-w-md">
+              <div className="flex items-center justify-between text-xs text-muted mb-1.5 tabular-nums">
+                <span>
+                  {done} / {SAV_COURSE_COUNT} cours terminés
+                </span>
+                <span>{pct} %</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-bg-soft overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-accent to-accent-soft transition-all duration-500 ease-smooth"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              {nextSlug && (
+                <Link href={`/cours/${nextSlug}`} className="btn-primary text-sm mt-4">
+                  {resumeLabel} <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              )}
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full sm:w-auto sm:min-w-[360px]">
-            <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
-                <Flame className="w-3.5 h-3.5" style={{ color: '#F59E0B' }} /> Série
-              </div>
-              <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
-                {user.streak} j
-              </div>
-            </div>
-            <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
-                <Target className="w-3.5 h-3.5" /> Score
-              </div>
-              <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
-                {avgScore}%
-              </div>
-            </div>
-            <div className="rounded-2xl backdrop-blur p-3"
-              style={{ border: '1px solid rgba(99,102,241,0.35)', background: 'rgba(91,95,238,0.12)' }}>
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
-                <Trophy className="w-3.5 h-3.5" style={{ color: '#818CF8' }} /> Badges
-              </div>
-              <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums" style={{ color: '#818CF8' }}>
-                {badges.length}
-              </div>
-            </div>
+          <div className="grid grid-cols-2 gap-3 w-full sm:w-auto sm:min-w-[340px]">
+            <Stat icon={Compass} label="Parcours" value={`${pct} %`} />
+            <Stat icon={Flame} label="Série" value={`${user.streak} j`} />
+            <Stat icon={Target} label="Score récent" value={`${avgScore} %`} />
+            <Stat icon={Trophy} label="Badges" value={String(badges.length)} />
           </div>
         </div>
       </section>
 
       {/* ============================================================
-          NIVEAU & PROGRESSION
+          CETTE SEMAINE
           ============================================================ */}
       <section className="module-frame anim-rise anim-rise-1">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="section-title flex items-center gap-2">
-            <ListChecks className="w-4 h-4" /> Niveau & série
-          </h2>
-          <span className="badge-muted">Niveau {lvl.current.level}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="module-eyebrow">Cette semaine</span>
+            <span className="badge-muted">Semaine {activeModule.week}</span>
+            {activeExam && <span className="badge">{activeExam.title}</span>}
+          </div>
+          <Link
+            href={`/parcours/technicien-sav#semaine-${activeModule.week}`}
+            className="text-xs font-medium text-muted hover:text-accent transition-colors inline-flex items-center gap-1"
+          >
+            Voir dans le parcours <ChevronRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
-        <div className="flex flex-wrap items-center gap-6">
-          <div className="flex-1 min-w-[220px]">
-            <div className="flex items-baseline gap-3 mb-3">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-muted">Niveau</span>
-              <span className="font-display text-3xl font-semibold tabular-nums text-text">{lvl.current.level}</span>
-              <span className="font-display text-lg text-muted">— {lvl.current.title}</span>
+
+        <h2 className="font-display text-2xl font-semibold tracking-tight text-text">
+          {activeModule.title}
+        </h2>
+        <p className="text-sm text-muted mt-1 max-w-3xl">{activeModule.objective}</p>
+
+        <div className="mt-5 grid lg:grid-cols-2 gap-6">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-[0.12em] text-faint mb-2">
+              Cours de la semaine
             </div>
-            <div className="h-2 rounded-full bg-bg-elev overflow-hidden">
-              <div className="h-full transition-all duration-700 ease-smooth" style={{
-                width: `${lvl.progress}%`,
-                background: 'linear-gradient(90deg, #5B5FEE, #818CF8)',
-                boxShadow: '0 0 8px rgba(91,95,238,0.45)',
-              }} />
-            </div>
-            <div className="flex justify-between mt-2 text-[11px] uppercase tracking-[0.1em]">
-              <span className="text-text tabular-nums">{user.xp} XP</span>
-              <span className="text-muted">{lvl.next.xpRequired} XP → {lvl.next.title}</span>
-            </div>
+            {activeCourses.length > 0 ? (
+              <ul className="space-y-1.5">
+                {activeCourses.map((course) => {
+                  const isDone = completedSlugs.has(course.slug);
+                  return (
+                    <li key={course.slug}>
+                      <Link
+                        href={`/cours/${course.slug}`}
+                        className="flex items-center gap-2 py-1 text-sm group"
+                      >
+                        {isDone ? (
+                          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
+                        ) : (
+                          <Circle className="w-4 h-4 shrink-0 text-faint" />
+                        )}
+                        <span
+                          className={
+                            isDone
+                              ? 'text-muted line-through decoration-muted/40'
+                              : 'text-text group-hover:text-accent transition-colors'
+                          }
+                        >
+                          {course.title}
+                        </span>
+                        <span className="text-xs text-faint tabular-nums ml-auto shrink-0">
+                          {course.durationMin} min
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted">
+                Cette semaine se termine par les {SAV_CASES.length} études de cas du
+                capstone, disponibles dans le parcours.
+              </p>
+            )}
+
+            {nextSlug && (
+              <Link
+                href={`/cours/${nextSlug}`}
+                className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline underline-offset-4"
+              >
+                Ouvrir {nextCourse ? `« ${nextCourse.title} »` : 'le prochain cours'}
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 flex-1 min-w-[240px]">
-            <Stat icon={BookOpen} label="Cours" value={`${completedLessons}/${allLessons}`} />
-            <Stat icon={Trophy} label="Badges" value={String(badges.length)} />
-            <Stat icon={Flame} label="Série" value={`${user.streak} j`} />
+          <div className="grid sm:grid-cols-1 gap-3">
+            <MiniBlock icon={Wrench} label="Atelier">
+              {activeModule.practice}
+            </MiniBlock>
+            <MiniBlock icon={Users} label="Client">
+              {activeModule.clientSkill}
+            </MiniBlock>
+            <MiniBlock icon={Award} label="Livrable">
+              {activeModule.deliverable}
+            </MiniBlock>
           </div>
         </div>
       </section>
 
       {/* ============================================================
-          MODULES 3D
+          LES 12 SEMAINES
           ============================================================ */}
       <section>
         <div className="flex items-end justify-between gap-3 mb-4">
-          <h2 className="section-title">Architecture matérielle</h2>
-          <span className="text-[10px] uppercase tracking-[0.14em] text-faint">02 · Composants</span>
+          <h2 className="section-title">Le programme, semaine par semaine</h2>
+          <Link
+            href="/parcours/technicien-sav"
+            className="text-xs font-medium text-muted hover:text-accent transition-colors inline-flex items-center gap-1"
+          >
+            Tout voir <ChevronRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
+
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {MODULES.slice(0, 6).map((m, i) => (
-            <Link
-              key={m.title}
-              href="/cours"
-              className={`card-depth relative overflow-hidden lift-3d group p-5 sm:p-6 anim-rise anim-rise-${(i % 4) + 1}`}
-            >
-              <div
-                aria-hidden
-                className="pointer-events-none absolute -top-20 -right-20 w-48 h-48 rounded-full opacity-50 blur-3xl"
-                style={{ background: 'radial-gradient(closest-side, rgba(99,102,241,0.12), transparent 70%)' }}
-              />
-              <div className="relative">
-                <div className="flex items-start justify-between gap-3 mb-4">
-                  <span className="badge-muted">{m.accent}</span>
-                  <span className="text-[10px] uppercase tracking-[0.14em] text-faint">
-                    0{i + 1}
+          {moduleStates.map(({ module, courses, moduleDone }, i) => {
+            const modulePct = Math.round((moduleDone / Math.max(1, courses.length)) * 100);
+            const isCurrent = i === activeIndex;
+            return (
+              <Link
+                key={module.slug}
+                href={`/parcours/technicien-sav#semaine-${module.week}`}
+                className={`card-depth lift-3d group p-4 anim-rise anim-rise-${(i % 4) + 1}`}
+                style={
+                  isCurrent
+                    ? { boxShadow: 'inset 0 0 0 1.5px var(--color-accent)' }
+                    : undefined
+                }
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold uppercase tracking-[0.1em] text-faint">
+                    Semaine {module.week}
                   </span>
+                  {courses.length > 0 ? (
+                    <span className="tabular-nums text-faint">
+                      {moduleDone}/{courses.length}
+                    </span>
+                  ) : (
+                    <span className="text-faint">Capstone</span>
+                  )}
                 </div>
-
-                <div className="aspect-[4/3] -mx-2 rounded-xl bg-bg-elev border border-border-soft grid place-items-center transition-transform duration-500 group-hover:-translate-y-0.5">
-                  <m.icon className="w-12 h-12 text-text" strokeWidth={1.4} />
+                <div className="font-display font-semibold text-sm text-text mt-1.5 group-hover:text-accent transition-colors">
+                  {module.title}
                 </div>
-
-                <div className="mt-4 pt-3 border-t border-border">
-                  <h3 className="font-display text-base font-semibold tracking-tight text-text">{m.title}</h3>
-                  <p className="text-[11px] uppercase tracking-[0.08em] text-muted mt-1">{m.tag}</p>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* ============================================================
-          MAÎTRISE PAR DOMAINE
-          ============================================================ */}
-      <section>
-        <div className="flex items-end justify-between gap-3 mb-4">
-          <h2 className="section-title">Maîtrise par domaine</h2>
-          <span className="text-[10px] uppercase tracking-[0.14em] text-faint">03 · Progression</span>
-        </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {domainEntries.map(d => (
-            <DomainProgress key={d.key} label={d.label} value={d.value} color={masteryColor(d.value)} />
-          ))}
-        </div>
-      </section>
-
-      {/* ============================================================
-          CONTINUER + À AMÉLIORER
-          ============================================================ */}
-      <section className="grid lg:grid-cols-2 gap-3">
-        <article className="card-depth relative overflow-hidden p-5 sm:p-6 anim-rise anim-rise-1">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -top-20 -right-20 w-48 h-48 rounded-full opacity-40 blur-3xl"
-            style={{ background: 'radial-gradient(closest-side, rgba(99,102,241,0.12), transparent 70%)' }}
-          />
-          <div className="relative">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="section-title flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-muted" /> Continuer
-              </h2>
-              <span className="text-[10px] uppercase tracking-[0.14em] text-faint">04</span>
-            </div>
-            {nextLesson ? (
-              <Link href={`/cours/${nextLesson.slug}`} className="block group">
-                <div className="text-[11px] uppercase tracking-[0.1em] text-muted">{nextLesson.level}</div>
-                <div className="font-display text-xl font-semibold mt-1 group-hover:text-[#818CF8] transition-colors text-text">
-                  {nextLesson.title}
-                </div>
-                <div className="text-[14px] text-muted mt-2 line-clamp-2 leading-relaxed">{nextLesson.objective}</div>
-                <div className="mt-5 inline-flex items-center gap-1.5 text-[13px] text-text">
-                  Ouvrir la leçon <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                <div className="mt-3 h-1 rounded-full bg-bg-soft overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-accent transition-all duration-500"
+                    style={{ width: `${modulePct}%` }}
+                  />
                 </div>
               </Link>
-            ) : (
-              <div className="text-muted">Tu as terminé tous les cours. Bravo.</div>
-            )}
-          </div>
-        </article>
+            );
+          })}
+        </div>
+      </section>
 
-        <article className="card-depth relative overflow-hidden p-5 sm:p-6 anim-rise anim-rise-2">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -top-20 -right-20 w-48 h-48 rounded-full opacity-40 blur-3xl"
-            style={{ background: 'radial-gradient(closest-side, rgba(99,102,241,0.12), transparent 70%)' }}
-          />
-          <div className="relative">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="section-title flex items-center gap-2">
-                <Target className="w-4 h-4 text-accent" /> À renforcer
-              </h2>
-              <span className="text-[10px] uppercase tracking-[0.14em] text-faint">05</span>
-            </div>
-            {weakDomains.length === 0 ? (
-              <div className="text-muted">Aucun domaine sous le seuil — continue à varier les quiz.</div>
-            ) : (
-              <ul className="divide-y divide-border">
-                {weakDomains.map((d, i) => (
-                  <li key={d.key} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
-                    <div>
-                      <div className="font-medium text-text">{d.label}</div>
-                      <div className="text-[11px] uppercase tracking-[0.1em] text-muted">
-                        <span className={DOMAIN_COLORS[i % DOMAIN_COLORS.length]}>{d.value}%</span>
-                        &nbsp;— à travailler
-                      </div>
-                    </div>
-                    <Link href={`/quiz?category=${d.key}`} className="btn-outline text-[12px] py-1.5">S&apos;entraîner</Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+      {/* ============================================================
+          PROGRESSION PAR DOMAINE + À RENFORCER
+          ============================================================ */}
+      <section className="grid lg:grid-cols-3 gap-3">
+        <div className="lg:col-span-2">
+          <div className="flex items-end justify-between gap-3 mb-4">
+            <h2 className="section-title">Maîtrise par domaine</h2>
+            <span className="text-xs text-faint tabular-nums">
+              Niveau {lvl.current.level} · {lvl.current.title}
+            </span>
           </div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {domainEntries.map((d) => (
+              <DomainProgress
+                key={d.key}
+                label={d.label}
+                value={d.value}
+                color={masteryColor(d.value)}
+              />
+            ))}
+          </div>
+        </div>
+
+        <article className="card-depth p-5">
+          <h2 className="section-title flex items-center gap-2">
+            <Target className="w-4 h-4 text-accent" /> À renforcer
+          </h2>
+          {weakDomains.length === 0 ? (
+            <p className="text-sm text-muted mt-3">
+              Aucun domaine sous le seuil. Continue à varier les quiz.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-border">
+              {weakDomains.map((d) => (
+                <li
+                  key={d.key}
+                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div className="min-w-0">
+                    <div className="font-medium text-sm text-text truncate">{d.label}</div>
+                    <div className="text-xs text-faint tabular-nums mt-0.5">
+                      {d.value} % de maîtrise
+                    </div>
+                  </div>
+                  <Link
+                    href={`/quiz?category=${d.key}`}
+                    className="btn-outline text-xs py-1.5 shrink-0"
+                  >
+                    S&apos;entraîner
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </article>
       </section>
 
@@ -309,7 +397,7 @@ export default async function DashboardPage() {
           BADGES
           ============================================================ */}
       {badges.length > 0 && (
-        <section className="module-frame anim-rise anim-rise-3">
+        <section className="module-frame anim-rise anim-rise-2">
           <div className="flex items-center justify-between mb-4">
             <h2 className="section-title flex items-center gap-2">
               <Trophy className="w-4 h-4 text-warning" /> Badges débloqués
@@ -317,9 +405,9 @@ export default async function DashboardPage() {
             <span className="badge-muted tabular-nums">{badges.length}</span>
           </div>
           <ul className="flex flex-wrap gap-2">
-            {badges.map(b => (
+            {badges.map((b) => (
               <li key={b.badge.id} className="badge">
-                <span>{b.badge.icon}</span>
+                <Award className="w-3.5 h-3.5" />
                 <span>{b.badge.name}</span>
               </li>
             ))}
@@ -328,34 +416,57 @@ export default async function DashboardPage() {
       )}
 
       {/* ============================================================
-          QUICKLINKS
+          OUTILS D'ENTRAÎNEMENT
           ============================================================ */}
       <section>
         <div className="flex items-end justify-between gap-3 mb-4">
-          <h2 className="section-title">Modules pratiques</h2>
-          <span className="text-[10px] uppercase tracking-[0.14em] text-faint">06 · Aller plus loin</span>
+          <h2 className="section-title">S&apos;entraîner</h2>
+          <span className="text-xs text-faint">Au-delà des cours</span>
         </div>
-        <div className="grid sm:grid-cols-3 gap-3">
-          <QuickLink href="/entretiens"  icon={MessageSquareQuote} num="07" title="Entretien blanc" desc="Prépare un entretien." />
-          <QuickLink href="/constructeur" icon={Wrench}             num="08" title="Constructeur PC"  desc="Crée ta config." />
-          <QuickLink href="/glossaire"   icon={BookOpen}           num="09" title="Glossaire"        desc="300+ termes." />
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <QuickLink
+            href="/diagnostic"
+            icon={Stethoscope}
+            title="Diagnostic"
+            desc="Pannes réelles"
+          />
+          <QuickLink
+            href="/quiz"
+            icon={Brain}
+            title="Quiz"
+            desc="Vérifie tes acquis"
+          />
+          <QuickLink
+            href="/examens"
+            icon={FileCheck2}
+            title="Examens blancs"
+            desc="Conditions réelles"
+          />
+          <QuickLink
+            href="/constructeur"
+            icon={PcCase}
+            title="Constructeur PC"
+            desc="Assemble une config"
+          />
         </div>
       </section>
 
       {/* ============================================================
           CTA final
           ============================================================ */}
-      <section className="card-highlight anim-rise anim-rise-4">
+      <section className="card-highlight anim-rise anim-rise-3">
         <div className="flex flex-col items-center text-center gap-5 py-8">
-          <span className="badge border-border text-muted bg-transparent">Prêt à aller plus loin</span>
+          <span className="badge border-border text-muted bg-transparent">
+            {PARCOURS_TECHNICIEN_SAV.durationWeeks} semaines · {SAV_COURSE_COUNT} cours
+          </span>
           <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-text max-w-[44rem]">
-            Construis, diagnostique, comprends. Le hardware n&apos;a plus de secret.
+            Un parcours, un métier. Continue là où tu t&apos;es arrêté.
           </h2>
           <p className="text-muted max-w-[28rem]">
-            Une session rapide par jour suffit pour transformer ta compréhension du PC.
+            {PARCOURS_TECHNICIEN_SAV.tagline}
           </p>
-          <Link href="/cours" className="btn-primary mt-2">
-            Voir tous les cours <ArrowRight className="w-4 h-4" />
+          <Link href="/parcours/technicien-sav" className="btn-primary mt-2">
+            Ouvrir mon parcours <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </section>
@@ -365,33 +476,69 @@ export default async function DashboardPage() {
 
 /* ─────────────────────────────── helpers ─────────────────────────────── */
 
-function Stat({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string }) {
+function Stat({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: string;
+}) {
   return (
-    <div className="rounded-full border border-border bg-bg-soft px-4 py-2.5 flex items-center gap-3">
-      <Icon className="w-4 h-4 text-muted" />
-      <div className="flex items-baseline gap-2">
-        <span className="font-display text-base font-semibold tabular-nums text-text">{value}</span>
-        <span className="text-[10px] uppercase tracking-[0.1em] text-muted">{label}</span>
+    <div className="card-depth p-3.5">
+      <div className="flex items-center gap-1.5 text-xs font-medium text-faint">
+        <Icon className="w-3.5 h-3.5" /> {label}
+      </div>
+      <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
+        {value}
       </div>
     </div>
   );
 }
 
-function QuickLink({ href, icon: Icon, title, desc, num }: { href: string; icon: React.ComponentType<{ className?: string }>; title: string; desc: string; num: string }) {
+function MiniBlock({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
-    <Link href={href} className="card-depth relative overflow-hidden lift-3d p-5 flex items-center gap-4 group">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-16 -right-16 w-40 h-40 rounded-full opacity-30 blur-3xl"
-        style={{ background: 'radial-gradient(closest-side, rgba(99,102,241,0.12), transparent 70%)' }}
-      />
-      <span className="relative text-[10px] uppercase tracking-[0.14em] text-faint w-6">{num}</span>
-      <Icon className="relative w-5 h-5 text-text" />
-      <div className="relative flex-1">
-        <div className="font-medium text-text">{title}</div>
-        <div className="text-[11px] uppercase tracking-[0.08em] text-muted">{desc}</div>
+    <div className="rounded-xl border border-border-soft bg-bg-soft/60 p-3.5">
+      <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-faint">
+        <Icon className="w-3.5 h-3.5" /> {label}
       </div>
-      <ArrowRight className="relative w-4 h-4 text-muted transition-transform group-hover:translate-x-1 group-hover:text-text" />
+      <p className="text-sm text-muted mt-1.5 leading-relaxed">{children}</p>
+    </div>
+  );
+}
+
+function QuickLink({
+  href,
+  icon: Icon,
+  title,
+  desc,
+}: {
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  desc: string;
+}) {
+  return (
+    <Link href={href} className="card-depth lift-3d p-5 group flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <div className="w-9 h-9 rounded-lg grid place-items-center bg-accent/10">
+          <Icon className="w-4 h-4 text-accent" />
+        </div>
+        <ArrowRight className="w-4 h-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
+      </div>
+      <div>
+        <div className="font-medium text-sm text-text">{title}</div>
+        <div className="text-xs text-muted mt-0.5">{desc}</div>
+      </div>
     </Link>
   );
 }

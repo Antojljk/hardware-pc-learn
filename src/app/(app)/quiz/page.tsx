@@ -44,7 +44,7 @@ export default async function QuizPage({ searchParams }: { searchParams: { categ
 
           <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full sm:w-auto sm:min-w-[300px]">
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Activity className="w-3.5 h-3.5" /> Tentatives
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -52,7 +52,7 @@ export default async function QuizPage({ searchParams }: { searchParams: { categ
               </div>
             </div>
             <div className="rounded-2xl border border-text/30 bg-text/8 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Sparkles className="w-3.5 h-3.5" /> Réussite moy.
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">

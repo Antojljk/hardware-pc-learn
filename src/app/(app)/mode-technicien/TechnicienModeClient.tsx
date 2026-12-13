@@ -52,7 +52,7 @@ export function TechnicienModeClient({
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full sm:w-auto sm:min-w-[360px]">
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Wrench className="w-3.5 h-3.5" /> Scénarios
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -60,7 +60,7 @@ export function TechnicienModeClient({
               </div>
             </div>
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Activity className="w-3.5 h-3.5" /> Facile
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -68,7 +68,7 @@ export function TechnicienModeClient({
               </div>
             </div>
             <div className="rounded-2xl border border-text/30 bg-text/8 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <AlertTriangle className="w-3.5 h-3.5" /> Difficile
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -129,7 +129,7 @@ export function TechnicienModeClient({
                   </ul>
 
                   <div className="flex items-center justify-between pt-3 border-t border-border">
-                    <span className="text-[10px] text-muted uppercase tracking-wider">
+                    <span className="text-xs text-muted uppercase tracking-wider">
                       {symptoms.length} symptôme{symptoms.length > 1 ? 's' : ''}
                     </span>
                     <div className="flex gap-2">
@@ -166,7 +166,7 @@ export function TechnicienModeClient({
               <AlertTriangle className="w-6 h-6" />
             </div>
             <p className="text-text font-medium leading-relaxed">
-              ⚠️ Ce mode est réservé aux utilisateurs ayant déjà fait quelques diagnostics guidés. Es-tu prêt ?
+              Ce mode est réservé aux utilisateurs ayant déjà fait quelques diagnostics guidés. Es-tu prêt ?
             </p>
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <button 

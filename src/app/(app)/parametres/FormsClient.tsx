@@ -141,7 +141,7 @@ export default function FormsClient({ user }: { user: User }) {
         <form onSubmit={handleProfileSubmit} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] uppercase tracking-wider text-muted mb-1">Pseudo</label>
+              <label className="block text-xs uppercase tracking-wider text-muted mb-1">Pseudo</label>
                 <input
                   type="text"
                   name="username"
@@ -151,7 +151,7 @@ export default function FormsClient({ user }: { user: User }) {
                 />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-wider text-muted mb-1">Email</label>
+              <label className="block text-xs uppercase tracking-wider text-muted mb-1">Email</label>
                 <input
                   type="email"
                   name="email"
@@ -162,7 +162,7 @@ export default function FormsClient({ user }: { user: User }) {
             </div>
           </div>
           <div>
-            <label className="block text-[10px] uppercase tracking-wider text-muted mb-1">
+            <label className="block text-xs uppercase tracking-wider text-muted mb-1">
               Mot de passe actuel (requis pour confirmer)
             </label>
             <input
@@ -200,7 +200,7 @@ export default function FormsClient({ user }: { user: User }) {
         )}
         <form onSubmit={handlePasswordSubmit} className="space-y-4">
           <div>
-            <label className="block text-[10px] uppercase tracking-wider text-muted mb-1">
+            <label className="block text-xs uppercase tracking-wider text-muted mb-1">
               Mot de passe actuel
             </label>
             <input
@@ -212,7 +212,7 @@ export default function FormsClient({ user }: { user: User }) {
             />
           </div>
           <div>
-            <label className="block text-[10px] uppercase tracking-wider text-muted mb-1">
+            <label className="block text-xs uppercase tracking-wider text-muted mb-1">
               Nouveau mot de passe
             </label>
             <input
@@ -276,7 +276,7 @@ export default function FormsClient({ user }: { user: User }) {
           )}
           <form onSubmit={handleDeleteSubmit} className="space-y-4">
             <div>
-              <label className="block text-[10px] uppercase tracking-wider text-muted mb-1">
+              <label className="block text-xs uppercase tracking-wider text-muted mb-1">
                 Mot de passe actuel (requis pour confirmer la suppression)
               </label>
               <input

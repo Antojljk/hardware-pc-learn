@@ -148,7 +148,7 @@ export default async function ProgressionPage() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 w-full sm:w-auto sm:min-w-[420px]">
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Zap className="w-3.5 h-3.5" /> XP
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -156,7 +156,7 @@ export default async function ProgressionPage() {
               </div>
             </div>
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Flame className="w-3.5 h-3.5" /> Série
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -164,7 +164,7 @@ export default async function ProgressionPage() {
               </div>
             </div>
             <div className="rounded-2xl border border-border bg-bg-elev/70 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Award className="w-3.5 h-3.5" /> Badges
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -172,7 +172,7 @@ export default async function ProgressionPage() {
               </div>
             </div>
             <div className="rounded-2xl border border-text/30 bg-text/8 backdrop-blur p-3">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-muted">
+              <div className="flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted">
                 <Activity className="w-3.5 h-3.5" /> Global
               </div>
               <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums text-text">
@@ -208,7 +208,7 @@ export default async function ProgressionPage() {
           </div>
           <div className="space-y-3">
             <div className="flex items-end justify-between gap-3">
-              <div className="text-[11px] uppercase tracking-wider text-muted">
+              <div className="text-xs uppercase tracking-wider text-muted">
                 Progression globale
               </div>
               <div className="font-display text-2xl font-semibold tabular-nums tracking-tight">
@@ -221,7 +221,7 @@ export default async function ProgressionPage() {
                 style={{ width: `${report.globalPercent}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-[11px] text-muted tabular-nums">
+            <div className="flex items-center justify-between text-xs text-muted tabular-nums">
               <span>{user.xp} XP cumulés</span>
               <span>
                 {report.level.isMax
@@ -240,7 +240,7 @@ export default async function ProgressionPage() {
             <h2 className="section-title flex items-center gap-2">
               <Layers className="w-4 h-4 text-muted" /> Compétences
             </h2>
-            <p className="text-[11px] uppercase tracking-[0.12em] text-faint mt-1">
+            <p className="text-xs uppercase tracking-[0.12em] text-faint mt-1">
               Calculées à partir de tes quiz, examens, diagnostics, entretiens, cours et configurations
             </p>
           </div>
@@ -319,7 +319,7 @@ export default async function ProgressionPage() {
                     </span>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium truncate">{item.label}</div>
-                      <div className="text-[11px] uppercase tracking-wider text-muted">
+                      <div className="text-xs uppercase tracking-wider text-muted">
                         {TYPE_LABEL[item.type]} · {formatRelative(item.createdAt)}
                       </div>
                     </div>
@@ -371,7 +371,7 @@ export default async function ProgressionPage() {
                   >
                     <span className="flex-1 min-w-0">
                       <span className="font-medium block">{def.label}</span>
-                      <span className="text-[11px] text-muted">{def.short}</span>
+                      <span className="text-xs text-muted">{def.short}</span>
                     </span>
                     <div className="hidden sm:block w-24 h-1.5 rounded-full bg-bg overflow-hidden">
                       <div className="h-full bg-text/70" style={{ width: `${s.value}%` }} />
@@ -399,7 +399,7 @@ export default async function ProgressionPage() {
           </div>
           {nextLesson ? (
             <Link href={`/cours/${nextLesson.slug}`} className="block group">
-              <div className="text-[11px] uppercase tracking-wider text-muted">{nextLesson.level}</div>
+              <div className="text-xs uppercase tracking-wider text-muted">{nextLesson.level}</div>
               <div className="font-display text-xl font-semibold mt-1 group-hover:text-accent transition-colors text-text">
                 {nextLesson.title}
               </div>
@@ -539,14 +539,14 @@ function SkillCard({ skill }: { skill: ReturnType<typeof Object> }) {
             </span>
             <div className="min-w-0">
               <div className="font-display font-semibold tracking-tight text-text truncate">{def.label}</div>
-              <div className="text-[10px] uppercase tracking-[0.1em] text-muted truncate">{def.short}</div>
+              <div className="text-xs uppercase tracking-[0.1em] text-muted truncate">{def.short}</div>
             </div>
           </div>
           <div className="text-right shrink-0">
             <div className={`font-display text-2xl font-semibold tabular-nums ${tone}`}>
               {s.value}<span className="text-muted text-sm font-normal">%</span>
             </div>
-            <div className="text-[10px] uppercase tracking-[0.1em] text-faint tabular-nums">
+            <div className="text-xs uppercase tracking-[0.1em] text-faint tabular-nums">
               {s.signals} signal{s.signals > 1 ? 's' : ''}
             </div>
           </div>
@@ -557,7 +557,7 @@ function SkillCard({ skill }: { skill: ReturnType<typeof Object> }) {
             style={{ width: `${s.value}%` }}
           />
         </div>
-        <div className="mt-3 grid grid-cols-3 gap-1.5 text-[10px] uppercase tracking-[0.08em] text-muted">
+        <div className="mt-3 grid grid-cols-3 gap-1.5 text-xs uppercase tracking-[0.08em] text-muted">
           <SourceChip label="Quiz" v={s.components.quiz} />
           <SourceChip label="Exam." v={s.components.exam} />
           <SourceChip label="Diag." v={s.components.diagnostic} />
@@ -576,8 +576,8 @@ function SourceChip({ label, v }: { label: string; v: number }) {
     : 'text-muted border-border bg-bg-elev';
   return (
     <div className={`rounded-md border px-1.5 py-1 tabular-nums text-center ${tone}`}>
-      <div className="font-display text-[11px] font-semibold">{v > 0 ? `${v}%` : '—'}</div>
-      <div className="text-[9px] mt-0.5">{label}</div>
+      <div className="font-display text-xs font-semibold">{v > 0 ? `${v}%` : '—'}</div>
+      <div className="text-xs mt-0.5">{label}</div>
     </div>
   );
 }
@@ -595,7 +595,7 @@ function RecommendedStep({ report }: { report: ReturnType<typeof Object> }) {
         </span>
         <div className="min-w-0">
           <div className="font-display text-lg font-semibold text-text">{def.label}</div>
-          <div className="text-[11px] uppercase tracking-wider text-muted">
+          <div className="text-xs uppercase tracking-wider text-muted">
             {s ? `${s.value}% actuellement` : 'À découvrir'}
           </div>
         </div>
@@ -629,7 +629,7 @@ function Stat({
         <Icon className="w-4 h-4 text-muted" />
         <span className="badge-muted tabular-nums">{value}</span>
       </div>
-      <div className="text-[11px] uppercase tracking-wider text-muted">{label}</div>
+      <div className="text-xs uppercase tracking-wider text-muted">{label}</div>
     </div>
   );
 }

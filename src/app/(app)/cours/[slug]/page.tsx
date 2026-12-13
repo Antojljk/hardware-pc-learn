@@ -93,7 +93,7 @@ export default async function LessonPage({ params }: { params: { slug: string } 
           <Target className="w-4 h-4" />
         </div>
         <div>
-          <div className="text-[11px] text-muted uppercase tracking-[0.14em] font-semibold mb-1">Objectif de la leçon</div>
+          <div className="text-xs text-muted uppercase tracking-[0.14em] font-semibold mb-1">Objectif de la leçon</div>
           <p className="text-[15px] leading-relaxed text-text">{lesson.objective}</p>
         </div>
       </section>
@@ -165,7 +165,7 @@ export default async function LessonPage({ params }: { params: { slug: string } 
             href={`/cours/${nextLesson.slug}`}
             className="group block module-frame p-4 hover:border-text/40 transition-colors"
           >
-            <div className="text-[11px] text-muted uppercase tracking-[0.14em] font-semibold mb-1">Leçon suivante</div>
+            <div className="text-xs text-muted uppercase tracking-[0.14em] font-semibold mb-1">Leçon suivante</div>
             <div className="flex items-center justify-between gap-3">
               <div className="font-medium text-text">{nextLesson.title}</div>
               <ArrowRight className="w-4 h-4 text-muted group-hover:text-text group-hover:translate-x-1 transition-all" />

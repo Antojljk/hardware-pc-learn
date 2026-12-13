@@ -90,7 +90,7 @@ export function InterviewRunner({ role, level }: { role: string; level: string }
               <ul className="text-sm space-y-2 text-text-soft">
                 {strengths.map((s: string, i: number) => (
                   <li key={i} className="flex items-start gap-2.5 p-2 rounded-lg bg-bg-elev/40">
-                    <span className="font-mono text-[10px] text-muted mt-0.5 shrink-0 w-5 tabular-nums">
+                    <span className="font-mono text-xs text-muted mt-0.5 shrink-0 w-5 tabular-nums">
                       {String(i + 1).padStart(2, '0')}
                     </span>
                     <span>{s}</span>
@@ -112,7 +112,7 @@ export function InterviewRunner({ role, level }: { role: string; level: string }
               <ul className="text-sm space-y-2 text-text-soft">
                 {improvements.map((s: string, i: number) => (
                   <li key={i} className="flex items-start gap-2.5 p-2 rounded-lg bg-bg-elev/40">
-                    <span className="font-mono text-[10px] text-muted mt-0.5 shrink-0 w-5 tabular-nums">
+                    <span className="font-mono text-xs text-muted mt-0.5 shrink-0 w-5 tabular-nums">
                       {String(i + 1).padStart(2, '0')}
                     </span>
                     <span>{s}</span>
@@ -132,7 +132,7 @@ export function InterviewRunner({ role, level }: { role: string; level: string }
           <ul className="space-y-3">
             {finalResult.transcript?.map((t: { question?: string }, i: number) => (
               <li key={i} className="p-4 rounded-2xl bg-bg-elev/60 border border-border">
-                <div className="text-[10px] text-muted uppercase tracking-wider mb-1.5 font-mono">Question {String(i + 1).padStart(2, '0')}</div>
+                <div className="text-xs text-muted uppercase tracking-wider mb-1.5 font-mono">Question {String(i + 1).padStart(2, '0')}</div>
                 <div className="font-medium mb-2 text-text">{t.question || questions[i].question}</div>
                 <div className="text-sm text-text-soft whitespace-pre-line leading-relaxed">{questions[i].idealAnswer}</div>
               </li>
@@ -227,7 +227,7 @@ export function InterviewRunner({ role, level }: { role: string; level: string }
               <MessageSquareQuote className="w-3.5 h-3.5" />
               <span>Recruteur</span>
             </div>
-            <span className="text-[10px] text-faint tabular-nums font-mono">
+            <span className="text-xs text-faint tabular-nums font-mono">
               {String(index + 1).padStart(2, '0')}/{String(questions.length).padStart(2, '0')}
             </span>
           </div>

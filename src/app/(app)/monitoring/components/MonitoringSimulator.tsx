@@ -78,7 +78,7 @@ export default function MonitoringSimulator() {
     <div className="rounded-2xl border border-border bg-bg-elev/50 backdrop-blur p-4 transition-all duration-500">
       <div className="flex items-center gap-2 text-muted mb-2">
         <Icon className="w-3 h-3" />
-        <span className="text-[10px] uppercase tracking-wider font-medium">{label}</span>
+        <span className="text-xs uppercase tracking-wider font-medium">{label}</span>
       </div>
       <div className={`font-display text-2xl font-semibold tabular-nums ${colorClass}`}>
         {value}<span className="text-sm ml-1 font-normal opacity-60">{unit}</span>
@@ -117,7 +117,7 @@ export default function MonitoringSimulator() {
         <MetricCard icon={Wind} label="Fan Speed" value={metrics.fanSpeed} unit="RPM" />
         <div className="rounded-2xl border border-border bg-bg-elev/50 backdrop-blur p-4 flex items-center justify-center">
            <div className="text-center">
-             <div className="text-[10px] uppercase tracking-wider text-muted mb-1">Statut</div>
+             <div className="text-xs uppercase tracking-wider text-muted mb-1">Statut</div>
              <div className="text-xs font-semibold text-text">
                {scenario === 'overheating' ? 'CRITIQUE' : 'STABLE'}
              </div>

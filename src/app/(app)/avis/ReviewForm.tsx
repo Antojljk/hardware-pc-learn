@@ -63,7 +63,7 @@ export function ReviewForm() {
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <label className="text-xs uppercase tracking-wider text-muted font-semibold" htmlFor="msg">Ton avis</label>
-          <span className="text-[10px] text-text-mute tabular-nums">{message.length}/500</span>
+          <span className="text-xs text-text-mute tabular-nums">{message.length}/500</span>
         </div>
         <textarea
           id="msg"

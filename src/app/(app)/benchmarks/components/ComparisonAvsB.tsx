@@ -96,7 +96,7 @@ export default function ComparisonAvsB() {
               ))}
             </select>
             <div className="flex items-end justify-between">
-              <span className="text-[10px] uppercase tracking-wider text-muted">Score {usage}</span>
+              <span className="text-xs uppercase tracking-wider text-muted">Score {usage}</span>
               <span className="font-display text-3xl font-semibold tabular-nums">{getScore(hw)}</span>
             </div>
             <div className="h-1.5 w-full bg-border rounded-full overflow-hidden">

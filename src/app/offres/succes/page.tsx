@@ -9,7 +9,6 @@ function Content() {
   const token = params.get("token");
   const started = useRef(false);
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
-  const [plan, setPlan] = useState<string>("");
   const [errorCode, setErrorCode] = useState<string>("");
 
   useEffect(() => {
@@ -26,7 +25,6 @@ function Content() {
           setErrorCode(data.issue ?? data.code ?? `HTTP_${r.status}`);
           throw new Error(data.code);
         }
-        setPlan(data.plan);
         setState("ok");
       })
       .catch(() => setState("error"));
@@ -45,9 +43,9 @@ function Content() {
     );
   return (
     <div className="text-center p-10">
-      <h1 className="text-2xl font-bold">Paiement réussi 🎉</h1>
-      <p>Votre plan {plan} est maintenant actif.</p>
-      <Link href="/" className="text-blue-500 underline">Continuer</Link>
+      <h1 className="text-2xl font-bold">Paiement réussi</h1>
+      <p>Votre accès au parcours Technicien SAV est maintenant actif.</p>
+      <Link href="/dashboard" className="text-accent underline">Commencer le parcours</Link>
     </div>
   );
 }
