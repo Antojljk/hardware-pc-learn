@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { getClientIp, tooManyRequests } from '@/lib/api-guard';
+
+// Anti-spam : 10 inscriptions / 1 h / IP.
+const RATE_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 };
 
 const schema = z.object({
   email: z.string().trim().email('Adresse email invalide.').max(254),
@@ -10,6 +15,9 @@ const schema = z.object({
 });
 
 export async function POST(req: Request) {
+  const limited = checkRateLimit(`waitlist:${getClientIp(req)}`, RATE_LIMIT);
+  if (!limited.ok) return tooManyRequests(limited.retryAfterSeconds);
+
   let body: unknown;
 
   try {

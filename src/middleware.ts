@@ -2,10 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const VISITOR_COOKIE = 'hwl_vid';
 
-// CSRF protection + minimal security headers for /api/**.
-// ... (rest of existing comments)
-
-// CSRF protection + minimal security headers for /api/**.
+// CSRF protection + minimal security headers for all dynamic routes,
+// including /api/**.
 //
 // Same-origin enforcement on state-changing methods (POST/PUT/PATCH/DELETE):
 // the browser-supplied Origin header must strictly match request.nextUrl.origin.
@@ -13,9 +11,14 @@ const VISITOR_COOKIE = 'hwl_vid';
 // attacker-controlled on cross-origin form posts and would weaken the check).
 //
 // Pass-through for safe methods (GET/HEAD/OPTIONS), with the same security
-// headers attached so all /api responses benefit.
+// headers attached so all responses benefit.
 
 const PASS_THROUGH_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+// Webhooks appelés serveur-à-serveur (Stripe/PayPal) : pas d'en-tête Origin
+// navigateur. Leur authentification relève de la vérification de signature
+// dans la route elle-même, pas du contrôle d'origine.
+const ORIGIN_EXEMPT_PATHS = new Set(['/api/stripe/webhook', '/api/paypal/webhook']);
 
 function buildSecurityHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
@@ -50,7 +53,7 @@ export function middleware(req: NextRequest): NextResponse {
   }
   // -----------------------
 
-  if (PASS_THROUGH_METHODS.has(method)) {
+  if (PASS_THROUGH_METHODS.has(method) || ORIGIN_EXEMPT_PATHS.has(url)) {
     const response = NextResponse.next({ headers: securityHeaders });
     if (visitorId) response.cookies.set(VISITOR_COOKIE, visitorId);
     return response;
@@ -79,6 +82,6 @@ export function middleware(req: NextRequest): NextResponse {
 
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml).*)',
+    '/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml).*)',
   ],
 };

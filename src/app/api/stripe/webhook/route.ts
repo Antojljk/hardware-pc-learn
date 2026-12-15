@@ -4,20 +4,25 @@ import { prisma } from '@/lib/prisma';
 import Stripe from 'stripe';
 
 export async function POST(req: Request) {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret) {
+    console.error('STRIPE_WEBHOOK_SECRET manquante');
+    return NextResponse.json({ error: 'Webhook non configuré.' }, { status: 503 });
+  }
+
   const body = await req.text();
-  const sig = req.headers.get('stripe-signature')!;
+  const sig = req.headers.get('stripe-signature');
   const stripe = getStripe();
 
   let event;
 
   try {
-    event = stripe.webhooks.constructEvent(
-      body,
-      sig,
-      process.env.STRIPE_WEBHOOK_SECRET!
-    );
+    if (!sig) throw new Error('Signature absente');
+    event = stripe.webhooks.constructEvent(body, sig, secret);
   } catch (err) {
-    return NextResponse.json({ error: `Webhook Error: ${err instanceof Error ? err.message : 'Unknown error'}` }, { status: 400 });
+    // Détail loggé côté serveur uniquement : la réponse reste générique.
+    console.error('Stripe webhook signature invalide:', err);
+    return NextResponse.json({ error: 'Signature invalide.' }, { status: 400 });
   }
 
   switch (event.type) {

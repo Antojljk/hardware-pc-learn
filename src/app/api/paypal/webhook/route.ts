@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAccessToken, paypalBase } from '@/lib/paypal';
 
 async function verifyPayPalWebhookSignature(req: NextRequest, body: unknown) {
   const webhookId = process.env.PAYPAL_WEBHOOK_ID;
@@ -7,8 +8,8 @@ async function verifyPayPalWebhookSignature(req: NextRequest, body: unknown) {
     throw new Error('PAYPAL_WEBHOOK_ID is not configured');
   }
 
-  const accessToken = await getPayPalAccessToken();
-  const verifyResponse = await fetch('https://api-m.sandbox.paypal.com/v1/logginglog/webhooks/verify-webhook-signature', {
+  const accessToken = await getAccessToken();
+  const verifyResponse = await fetch(`${paypalBase}/v1/notifications/verify-webhook-signature`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -18,32 +19,19 @@ async function verifyPayPalWebhookSignature(req: NextRequest, body: unknown) {
       transmission_id: req.headers.get('paypal-transmission-id'),
       transmission_time: req.headers.get('paypal-transmission-time'),
       cert_url: req.headers.get('paypal-cert-url'),
-      auth_algo: req.headers.get('auth-algo'),
+      auth_algo: req.headers.get('paypal-auth-algo'),
+      transmission_sig: req.headers.get('paypal-transmission-sig'),
       webhook_id: webhookId,
       webhook_event: body,
     }),
   });
 
-  if (!verifyResponse.ok) return false;
+  if (!verifyResponse.ok) {
+    console.error('PayPal verify-webhook-signature:', verifyResponse.status);
+    return false;
+  }
   const data = await verifyResponse.json();
   return data.verification_status === 'SUCCESS';
-}
-
-async function getPayPalAccessToken() {
-  const auth = Buffer.from(`${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`).toString('base64');
-  const response = await fetch('https://api-m.sandbox.paypal.com/v1/oauth2/token', {
-    method: 'POST',
-    headers: {
-      'Accept': 'application/json',
-      'Accept-Language': 'en_US',
-      Authorization: `Basic ${auth}`,
-    },
-    body: 'grant_type=client_credentials',
-  });
-
-  if (!response.ok) throw new Error('Failed to fetch PayPal access token');
-  const data = await response.json();
-  return data.access_token;
 }
 
 export async function POST(req: NextRequest) {

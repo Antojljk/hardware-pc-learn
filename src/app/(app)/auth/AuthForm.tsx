@@ -15,9 +15,21 @@ export function AuthForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Étape 2 : code de vérification envoyé par email.
+  const [step, setStep] = useState<'credentials' | 'code'>('credentials');
+  const [maskedEmail, setMaskedEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [info, setInfo] = useState<string | null>(null);
+
+  function goToDashboard() {
+    router.push('/dashboard');
+    router.refresh();
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setInfo(null);
     setLoading(true);
     try {
       const res = await fetch(`/api/auth?action=${mode}`, {
@@ -27,10 +39,52 @@ export function AuthForm() {
           mode === 'register' ? { email, username, password } : { identifier: email || username, password }
         ),
       });
-      const data = await res.json();
-      if (!res.ok) { setError(data.error); return; }
-      router.push('/dashboard');
-      router.refresh();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setError(data.error ?? 'Erreur serveur'); return; }
+
+      if (mode === 'login' && data.requires2fa) {
+        // Mot de passe accepté : on demande le code reçu par email.
+        setStep('code');
+        setMaskedEmail(data.email ?? '');
+        setCode('');
+        setPassword('');
+        setInfo('Un code à 6 chiffres vient d’être envoyé par email.');
+        return;
+      }
+
+      goToDashboard();
+    } catch { setError('Erreur réseau'); }
+    finally { setLoading(false); }
+  }
+
+  async function verify(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setInfo(null);
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth?action=login-2fa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setError(data.error ?? 'Code invalide.'); return; }
+      goToDashboard();
+    } catch { setError('Erreur réseau'); }
+    finally { setLoading(false); }
+  }
+
+  async function resend() {
+    setError(null);
+    setInfo(null);
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth?action=resend-2fa', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setError(data.error ?? 'Envoi impossible.'); return; }
+      setCode('');
+      setInfo('Nouveau code envoyé par email.');
     } catch { setError('Erreur réseau'); }
     finally { setLoading(false); }
   }
@@ -40,9 +94,55 @@ export function AuthForm() {
     try {
       const res = await fetch('/api/auth?action=guest', { method: 'POST' });
       if (!res.ok) { setError('Impossible de créer la session invité'); return; }
-      router.push('/dashboard');
-      router.refresh();
+      goToDashboard();
     } finally { setLoading(false); }
+  }
+
+  if (step === 'code') {
+    return (
+      <div className="card p-6 sm:p-8 space-y-5">
+        <div className="text-center">
+          <h2 className="font-display font-semibold text-xl text-text">Vérification en deux étapes</h2>
+          <p className="text-sm text-muted mt-2">
+            Saisis le code à 6 chiffres envoyé à <span className="text-text">{maskedEmail}</span>.
+          </p>
+        </div>
+        <form onSubmit={verify} className="space-y-3">
+          <div>
+            <label className="label">Code de vérification</label>
+            <input
+              className="input text-center text-lg tracking-[0.4em]"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="\d{6}"
+              maxLength={6}
+              value={code}
+              onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              autoFocus
+              required
+            />
+          </div>
+          {info && <div className="text-sm text-muted bg-bg-elev border border-border rounded-lg px-3 py-2">{info}</div>}
+          {error && <div className="text-danger text-sm bg-danger/10 border border-danger/30 rounded-lg px-3 py-2">{error}</div>}
+          <button className="btn-primary w-full" disabled={loading || code.length !== 6}>
+            {loading ? '…' : 'Valider le code'}
+          </button>
+        </form>
+        <div className="flex items-center justify-between text-sm">
+          <button type="button" onClick={resend} disabled={loading} className="text-accent hover:underline">
+            Renvoyer le code
+          </button>
+          <button
+            type="button"
+            onClick={() => { setStep('credentials'); setError(null); setInfo(null); setCode(''); }}
+            disabled={loading}
+            className="text-muted hover:text-text"
+          >
+            Retour
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (

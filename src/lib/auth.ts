@@ -26,6 +26,12 @@ function resolveJwtSecret(): Uint8Array {
 
 const SECRET = resolveJwtSecret();
 
+// Accès contrôlé au secret JWT pour les modules d'authentification
+// complémentaires (ex. vérification en deux étapes).
+export function getJwtSecretKey(): Uint8Array {
+  return SECRET;
+}
+
 export async function hashPassword(password: string) {
   return bcrypt.hash(password, 10);
 }
