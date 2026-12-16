@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   try {
     const resend = new Resend(apiKey);
     await resend.emails.send({
-      from: 'onboarding@resend.dev',
+      from: process.env.RESEND_FROM ?? 'onboarding@resend.dev',
       to: 'antoine.drutel@gmail.com',
       subject: `[HardwarePC Contact] ${sanitizeHeader(subject)}`,
       html:

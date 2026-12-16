@@ -73,7 +73,7 @@ export async function sendTwoFactorCode(email: string, code: string) {
 
   const resend = new Resend(apiKey);
   const { error } = await resend.emails.send({
-    from: 'onboarding@resend.dev',
+    from: process.env.RESEND_FROM ?? 'onboarding@resend.dev',
     to: email,
     subject: 'Votre code de connexion HardwarePC',
     html:
