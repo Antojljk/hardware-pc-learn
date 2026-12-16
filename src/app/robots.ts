@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/api/', '/admin/'],
       },
     ],
-    sitemap: 'https://hardware-pc-learn-odlp5j5wt-antoine-drutel.vercel.app/sitemap.xml',
+    sitemap: 'https://hardware-pc-learn.vercel.app/sitemap.xml',
   };
 }
