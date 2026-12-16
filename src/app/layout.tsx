@@ -1,19 +1,22 @@
 import type { Metadata } from 'next';
-import { Inter, Space_Grotesk } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import { CookieConsent } from '@/components/CookieConsent';
 import Script from 'next/script';
 
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+// Polices auto-hébergées (sous-ensemble latin, fichiers variables).
+// On évite next/font/google : le téléchargement au build casse de façon
+// intermittente sur Vercel (« Cannot read properties of null »).
+const inter = localFont({
+  src: './fonts/inter-latin-var.woff2',
+  weight: '100 900',
   variable: '--font-body',
   display: 'swap',
 });
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const spaceGrotesk = localFont({
+  src: './fonts/space-grotesk-latin-var.woff2',
+  weight: '300 700',
   variable: '--font-display',
   display: 'swap',
 });
