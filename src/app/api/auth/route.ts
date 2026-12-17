@@ -86,8 +86,27 @@ export async function POST(req: Request) {
           passwordHash: await hashPassword(data.password),
         },
       });
-      await createSession(user.id);
-      return NextResponse.json({ ok: true, username: user.username });
+
+      // Comme à la connexion, on vérifie l'email avant d'ouvrir la session :
+      // un code à 6 chiffres est envoyé, la session naît à l'étape `login-2fa`.
+      const code = generateTwoFactorCode();
+      await setChallengeCookie(user.id, code);
+
+      try {
+        await sendTwoFactorCode(user.email, code, 'register');
+      } catch (e) {
+        clearChallengeCookie();
+        console.error('Envoi du code 2FA impossible:', e);
+        return NextResponse.json(
+          {
+            error:
+              "Compte créé, mais l'envoi du code de vérification a échoué. Utilisez l'onglet Connexion pour recevoir un nouveau code.",
+          },
+          { status: 503 }
+        );
+      }
+
+      return NextResponse.json({ ok: true, requires2fa: true, email: maskEmail(user.email) });
     }
 
     if (action === 'login') {

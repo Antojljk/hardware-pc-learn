@@ -42,13 +42,18 @@ export function AuthForm() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data.error ?? 'Erreur serveur'); return; }
 
-      if (mode === 'login' && data.requires2fa) {
-        // Mot de passe accepté : on demande le code reçu par email.
+      if (data.requires2fa) {
+        // Connexion ou inscription : on demande le code reçu par email avant
+        // d'ouvrir la session.
         setStep('code');
         setMaskedEmail(data.email ?? '');
         setCode('');
         setPassword('');
-        setInfo('Un code à 6 chiffres vient d’être envoyé par email.');
+        setInfo(
+          mode === 'register'
+            ? 'Bienvenue ! Un code à 6 chiffres vient d’être envoyé par email pour valider votre inscription.'
+            : 'Un code à 6 chiffres vient d’être envoyé par email.'
+        );
         return;
       }
 
