@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { WaitlistForm } from '@/components/prevente/WaitlistForm';
+import { BuyButton } from '@/components/prevente/BuyButton';
 import {
   PARCOURS_TECHNICIEN_SAV,
   SAV_CASES,
@@ -140,10 +141,10 @@ export default function PreventeTechnicienSavPage() {
               </div>
 
               <div className="pv-cta-row">
-                <a href="#liste-attente" className="l-m-btn">
-                  Réserver une place early bird
+                <BuyButton className="l-m-btn">
+                  Réserver ma place — 49 €
                   <ArrowRight className="pv-icon" aria-hidden="true" />
-                </a>
+                </BuyButton>
                 <a href="#programme" className="l-m-btn l-m-btn-outline">
                   Voir le programme
                 </a>
@@ -186,16 +187,13 @@ export default function PreventeTechnicienSavPage() {
                   Attestation de réussite (non officielle)
                 </li>
               </ul>
-              <a
-                href="#liste-attente"
-                className="l-m-btn pv-price-cta"
-              >
-                Je rejoins la liste d&apos;attente
+              <BuyButton className="l-m-btn pv-price-cta">
+                Réserver ma place — 49 €
                 <ArrowRight className="pv-icon" aria-hidden="true" />
-              </a>
+              </BuyButton>
               <p className="pv-price-note">
-                Le paiement n&apos;est pas encore ouvert. Les personnes
-                inscrites sur la liste seront prévenues en priorité.
+                Paiement unique via Stripe, géré par un adulte responsable du
+                compte. 49 € pour les 10 premières places, puis 99 €.
               </p>
             </aside>
           </div>
@@ -500,14 +498,13 @@ export default function PreventeTechnicienSavPage() {
                   Attestation de réussite (non officielle)
                 </li>
               </ul>
-              <a href="#liste-attente" className="l-m-btn pv-price-cta">
-                Réserver ma place
+              <BuyButton className="l-m-btn pv-price-cta">
+                Réserver ma place — 49 €
                 <ArrowRight className="pv-icon" aria-hidden="true" />
-              </a>
+              </BuyButton>
               <p className="pv-price-note">
-                Paiement sécurisé prévu via Stripe, géré par un adulte
-                responsable du compte. Aucun paiement n&apos;est demandé
-                aujourd&apos;hui.
+                Paiement sécurisé via Stripe, géré par un adulte responsable du
+                compte. Paiement unique, aucun abonnement.
               </p>
             </aside>
           </div>

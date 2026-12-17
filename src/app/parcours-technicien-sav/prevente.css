@@ -844,6 +844,17 @@
   }
 }
 
+/* Boutons d'achat (BuyButton) : mêmes styles que les liens .l-m-btn. */
+button.l-m-btn {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button.l-m-btn:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pv-week:hover {
     transform: none;
