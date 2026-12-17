@@ -1,6 +1,6 @@
 // URL publique du site, avec un fallback si aucune variable n'est définie.
 // Utilisée pour les redirections Stripe (success/cancel).
-const DEFAULT_SITE_URL = 'https://hardware-pc-learn.vercel.app';
+const DEFAULT_SITE_URL = 'https://hardwarepclearn.fr';
 
 export function siteUrl(): string {
   const url =

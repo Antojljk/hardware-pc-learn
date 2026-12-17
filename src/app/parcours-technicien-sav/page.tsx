@@ -27,7 +27,7 @@ import { SCENARIOS } from '@/content/diagnostics';
 import '@/components/landing/landing.css';
 import './prevente.css';
 
-const SITE_URL = 'https://hardware-pc-learn.vercel.app';
+const SITE_URL = 'https://hardwarepclearn.fr';
 
 const EXAM_COUNT = new Set(
   SAV_MODULES.map((module) => module.examSlug).filter(Boolean),

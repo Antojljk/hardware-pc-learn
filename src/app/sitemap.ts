@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 
-const SITE_URL = 'https://hardware-pc-learn.vercel.app';
+const SITE_URL = 'https://hardwarepclearn.fr';
 
 const STATIC_ROUTES = [
   { url: '/', priority: 1.0, changeFrequency: 'weekly' as const },
