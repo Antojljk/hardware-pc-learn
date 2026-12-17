@@ -57,8 +57,8 @@ export function WaitlistForm() {
         <div>
           <strong>C&apos;est noté, tu es sur la liste.</strong>
           <p>
-            On te prévient dès que les 10 places early bird ouvrent. Aucun paiement
-            n&apos;est demandé maintenant.
+            Les 10 places early bird sont limitées. On t&apos;écrit en priorité
+            pour les prochaines places et les nouveautés du parcours.
           </p>
         </div>
       </div>
