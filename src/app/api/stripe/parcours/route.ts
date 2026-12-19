@@ -29,6 +29,15 @@ function amountFromEnv(value: string | undefined, fallback: number): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+// Origine réellement utilisée par le visiteur : évite les redirections Stripe
+// vers une ancienne adresse Vercel (404 DEPLOYMENT_NOT_FOUND).
+function requestOrigin(request: Request): string {
+  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
+  if (!host) return siteUrl();
+  const proto = request.headers.get('x-forwarded-proto') ?? 'https';
+  return `${proto}://${host}`;
+}
+
 // Source de vérité pour les places early bird : les sessions de paiement
 // réellement payées dans Stripe. Évite une migration de base et reste exact
 // même si le webhook a du retard.
@@ -54,7 +63,7 @@ async function countEarlyBirdSales(stripe: Stripe): Promise<number> {
   return paid;
 }
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) {
@@ -107,8 +116,8 @@ export async function POST() {
         },
       ],
       mode: 'payment',
-      success_url: `${siteUrl()}/parcours-technicien-sav/merci?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${siteUrl()}/parcours-technicien-sav#tarif`,
+      success_url: `${requestOrigin(request)}/parcours-technicien-sav/merci?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${requestOrigin(request)}/parcours-technicien-sav#tarif`,
       client_reference_id: user.id,
       metadata: {
         plan: 'ULTIMATE',
