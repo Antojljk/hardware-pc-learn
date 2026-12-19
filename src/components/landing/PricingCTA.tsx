@@ -4,7 +4,7 @@ import { formatEuros, getParcoursOfferSafe } from '@/lib/parcours-offer';
 
 const FEATURES = [
   '12 modules sur 12 semaines (~4 h/semaine)',
-  'Les 39 cours réorganisés autour du métier SAV',
+  'Les 47 cours réorganisés autour du métier SAV',
   'Quiz, examens blancs et diagnostics guidés',
   '3 études de cas SAV concrètes',
   'Mode technicien et mode client',
@@ -53,7 +53,7 @@ export async function PricingCTA() {
               <p className="l-pricing-cta-lifetime-desc">
                 Un parcours guidé de la panne à la restitution client :
                 matériel, montage, diagnostic, intervention et relation client.
-                Les 39 cours réorganisés en 12 modules, avec quiz, examens
+                Les 47 cours réorganisés en 12 modules, avec quiz, examens
                 blancs et études de cas SAV.
               </p>
               <ul className="l-pricing-cta-lifetime-features">

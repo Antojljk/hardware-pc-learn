@@ -49,7 +49,7 @@ const LEVEL_LABELS: Record<string, string> = {
 export const metadata: Metadata = {
   title: 'Devenir technicien SAV en 12 semaines',
   description:
-    'Un parcours métier de 12 semaines pour apprendre à diagnostiquer, réparer et expliquer une panne PC — 39 cours organisés, 10 diagnostics interactifs, 3 examens blancs et 3 études de cas.',
+    'Un parcours métier de 12 semaines pour apprendre à diagnostiquer, réparer et expliquer une panne PC — 47 cours organisés, 10 diagnostics interactifs, 3 examens blancs et 3 études de cas.',
   alternates: {
     canonical: `${SITE_URL}/parcours-technicien-sav`,
   },
@@ -184,7 +184,7 @@ export default async function PreventeTechnicienSavPage() {
               <p className="pv-hero-lede">
                 De la panne à la restitution client : matériel, montage,
                 diagnostic, intervention et relation client. Un seul programme
-                structuré, construit à partir de 39 cours déjà en ligne.
+                structuré, construit à partir de 47 cours déjà en ligne.
               </p>
 
               <div className="pv-badges">

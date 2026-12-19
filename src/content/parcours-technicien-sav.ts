@@ -1,7 +1,7 @@
 // =============================================================================
 // Parcours « Technicien SAV en 12 semaines »
 // =============================================================================
-// Le catalogue existant (39 cours, 4 parcours) est réorganisé en un
+// Le catalogue (47 cours, 4 parcours) est réorganisé en un
 // programme métier de 12 semaines. Chaque semaine combine :
 //   - des cours existants (slugs de src/content/courses.ts),
 //   - un atelier pratique,
@@ -10,7 +10,7 @@
 //   - éventuellement un scénario de diagnostic et un examen blanc.
 //
 // Aucun cours n'est dupliqué : ce fichier ne fait que référencer les slugs.
-// Pour vérifier la couverture : SAV_COURSE_SLUGS doit contenir les 39 cours.
+// Pour vérifier la couverture : SAV_COURSE_SLUGS doit contenir les 47 cours.
 // =============================================================================
 
 import { COURSES, type Course } from './courses';
@@ -142,7 +142,7 @@ export const SAV_MODULES: SAVModule[] = [
     title: 'Monter un PC de A à Z',
     objective:
       "Assembler une machine propre, câblée et documentée. Comprendre les erreurs de montage qui provoquent ensuite des pannes difficiles à diagnostiquer.",
-    courseSlugs: ['montage-complet', 'pcie', 'pcie-lanes-bifurcation'],
+    courseSlugs: ['montage-complet', 'remplacement-composants', 'pcie', 'pcie-lanes-bifurcation'],
     diagnosticSlugs: [],
     practice:
       "Réalise un montage (ou un montage à blanc hors boîtier) en suivant une checklist. Photographie chaque étape et note les pièges rencontrés.",
@@ -185,7 +185,7 @@ export const SAV_MODULES: SAVModule[] = [
     title: 'Alimentation, VRM et stabilité sous charge',
     objective:
       "Comprendre pourquoi un PC redémarre en charge sans BSOD. Différencier une alimentation insuffisante, un VRM faible, un OC instable et un problème de RAM.",
-    courseSlugs: ['vrm-intro', 'vrm-phases', 'power-limits', 'overclocking'],
+    courseSlugs: ['vrm-intro', 'vrm-phases', 'power-limits', 'alimentation-defaillante', 'overclocking'],
     diagnosticSlugs: ['redemarrages-aleatoires'],
     practice:
       "Calcule la marge d'alimentation d'une configuration et repère un VRM faible sur une carte mère d'entrée de gamme. Propose une correction réaliste.",
@@ -199,7 +199,15 @@ export const SAV_MODULES: SAVModule[] = [
     title: 'Système, affichage et mesure',
     objective:
       "Installer proprement un système, entretenir une machine et mesurer ses performances. Diagnostiquer les problèmes GPU et produire des chiffres fiables.",
-    courseSlugs: ['installation-windows', 'problemes-gpu', 'maintenance-preventive', 'benchmarks-fiables'],
+    courseSlugs: [
+      'installation-windows',
+      'ecrans-bleus-bsod',
+      'pilotes-conflits',
+      'windows-lent-malwares',
+      'problemes-gpu',
+      'maintenance-preventive',
+      'benchmarks-fiables',
+    ],
     diagnosticSlugs: ['artefacts-gpu'],
     practice:
       "Installe Windows, applique une routine de maintenance, puis produis un rapport de benchmark reproductible avant/après.",
@@ -213,7 +221,11 @@ export const SAV_MODULES: SAVModule[] = [
     title: 'Diagnostic final, relation client et restitution',
     objective:
       "Mobiliser tout le parcours sur trois interventions complètes. Rédiger une fiche d'intervention, expliquer la panne au client et passer l'examen technicien.",
-    courseSlugs: [],
+    courseSlugs: [
+      'methode-diagnostic',
+      'accueil-et-fiche-intervention',
+      'expliquer-une-panne-client-mecontent',
+    ],
     diagnosticSlugs: [
       'ecran-noir',
       'redemarrages-aleatoires',
@@ -327,7 +339,7 @@ export const PARCOURS_TECHNICIEN_SAV = {
   modules: SAV_MODULES,
 } as const;
 
-/** Les 39 cours mobilisés par le parcours, sans doublon. */
+/** Les 47 cours mobilisés par le parcours, sans doublon. */
 export const SAV_COURSE_SLUGS: string[] = Array.from(
   new Set(SAV_MODULES.flatMap((m) => m.courseSlugs)),
 );
