@@ -19,7 +19,7 @@ export default async function DiagnosticHome() {
           feature="Laboratoire de diagnostic"
           required="PRO"
           current={user.plan}
-          description="L'atelier de diagnostic est réservé à l'offre Pro et supérieures : résous des pannes complexes et valide ton expertise technique."
+          description="L'atelier de diagnostic fait partie du parcours : résous des pannes complexes et valide ton expertise technique."
         />
       </div>
     );

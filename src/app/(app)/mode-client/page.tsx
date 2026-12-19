@@ -20,7 +20,7 @@ export default async function ClientModePage() {
           feature="Mode client"
           required="PRO"
           current={user.plan}
-          description="Le mode client est réservé à l'offre Pro et supérieures. Dialogue avec un client mécontent et évalue ta communication."
+          description="Le mode client fait partie du parcours. Dialogue avec un client mécontent et évalue ta communication."
         />
       </div>
     );

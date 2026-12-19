@@ -21,7 +21,7 @@ export default async function TutorPage() {
           feature="Tuteur IA"
           required="ESSENTIEL"
           current={user.plan}
-          description="Le Tuteur IA est réservé aux utilisateurs avec une offre payante. Pose tes questions et obtiens des réponses claires, exemples et analogies adaptés à ton niveau."
+          description="Le Tuteur IA fait partie du parcours. Pose tes questions et obtiens des réponses claires, exemples et analogies adaptés à ton niveau."
         />
       </div>
     );

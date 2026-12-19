@@ -22,7 +22,7 @@ export default async function MonitoringPage() {
           feature="Monitoring avancé"
           required="PRO"
           current={user.plan}
-          description="Le monitoring avancé est réservé à l'offre Pro et supérieures : apprends à surveiller tes capteurs et repérer les signes de fatigue de ton matériel."
+          description="Le monitoring avancé fait partie du parcours : apprends à surveiller tes capteurs et repérer les signes de fatigue de ton matériel."
         />
       </div>
     );

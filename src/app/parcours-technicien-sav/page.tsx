@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -18,6 +19,11 @@ import {
 } from 'lucide-react';
 import { WaitlistForm } from '@/components/prevente/WaitlistForm';
 import { BuyButton } from '@/components/prevente/BuyButton';
+import {
+  formatEuros,
+  getParcoursOfferSafe,
+  type ParcoursOffer,
+} from '@/lib/parcours-offer';
 import {
   PARCOURS_TECHNICIEN_SAV,
   SAV_CASES,
@@ -56,32 +62,88 @@ export const metadata: Metadata = {
   },
 };
 
-const COURSE_SCHEMA = {
-  '@context': 'https://schema.org',
-  '@type': 'Course',
-  name: PARCOURS_TECHNICIEN_SAV.title,
-  description: PARCOURS_TECHNICIEN_SAV.tagline,
-  url: `${SITE_URL}/parcours-technicien-sav`,
-  provider: {
-    '@type': 'Organization',
-    name: 'Hardware PC Learn',
-    url: SITE_URL,
-  },
-  offers: {
-    '@type': 'Offer',
-    price: '49',
-    priceCurrency: 'EUR',
-    availability: 'https://schema.org/PreOrder',
-    url: `${SITE_URL}/parcours-technicien-sav`,
-  },
-};
+// Le prix affiché suit les ventes réelles : on rafraîchit au plus toutes les
+// 60 secondes pour que le passage à 99 € s'affiche rapidement.
+export const revalidate = 60;
 
-export default function PreventeTechnicienSavPage() {
+function courseSchema(offer: ParcoursOffer) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Course',
+    name: PARCOURS_TECHNICIEN_SAV.title,
+    description: PARCOURS_TECHNICIEN_SAV.tagline,
+    url: `${SITE_URL}/parcours-technicien-sav`,
+    provider: {
+      '@type': 'Organization',
+      name: 'Hardware PC Learn',
+      url: SITE_URL,
+    },
+    offers: {
+      '@type': 'Offer',
+      price: String(offer.amount / 100),
+      priceCurrency: 'EUR',
+      availability: 'https://schema.org/InStock',
+      url: `${SITE_URL}/parcours-technicien-sav`,
+    },
+  };
+}
+
+function PricePanel({
+  offer,
+  ariaLabel,
+  children,
+}: {
+  offer: ParcoursOffer;
+  ariaLabel?: string;
+  children: ReactNode;
+}) {
+  const placeWord = offer.remaining > 1 ? 'places' : 'place';
+
+  return (
+    <aside className="pv-price-card" aria-label={ariaLabel ?? 'Tarif du parcours'}>
+      <span className="pv-price-badge">
+        <Sparkles className="pv-icon" aria-hidden="true" />{' '}
+        {offer.earlyBird
+          ? `Early bird · ${offer.remaining} ${placeWord}`
+          : 'Inscriptions ouvertes'}
+      </span>
+      <h2 className="pv-price-title">Le parcours complet</h2>
+      <div className="pv-price-amount">
+        {formatEuros(offer.amount)}
+        {offer.earlyBird ? (
+          <span className="pv-price-old">
+            {formatEuros(offer.standardAmount)}
+          </span>
+        ) : null}
+      </div>
+      <p className="pv-price-sub">
+        Paiement unique · Accès permanent au contenu
+      </p>
+      <ul className="pv-price-list">{children}</ul>
+      <BuyButton className="l-m-btn pv-price-cta">
+        Réserver ma place — {formatEuros(offer.amount)}
+        <ArrowRight className="pv-icon" aria-hidden="true" />
+      </BuyButton>
+      <p className="pv-price-note">
+        {offer.earlyBird
+          ? `Il reste ${offer.remaining} ${placeWord} à ${formatEuros(
+              offer.earlyAmount,
+            )}, ensuite le tarif passe à ${formatEuros(offer.standardAmount)}. Paiement sécurisé via Stripe (une seule fois), géré par un adulte responsable du compte.`
+          : `L'early bird est terminé : le parcours est vendu à son tarif normal. Paiement sécurisé via Stripe (une seule fois), géré par un adulte responsable du compte.`}
+      </p>
+    </aside>
+  );
+}
+
+export default async function PreventeTechnicienSavPage() {
+  const offer = await getParcoursOfferSafe();
+  const priceLabel = formatEuros(offer.amount);
+
   return (
     <div className="l-landing">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(COURSE_SCHEMA) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(courseSchema(offer)) }}
       />
 
       <header className="pv-nav">
@@ -102,8 +164,8 @@ export default function PreventeTechnicienSavPage() {
                 FAQ
               </a>
             </nav>
-            <a href="#liste-attente" className="l-m-btn pv-btn-sm">
-              Rejoindre la liste
+            <a href="#tarif" className="l-m-btn pv-btn-sm">
+              Réserver ma place
               <ArrowRight className="pv-icon" aria-hidden="true" />
             </a>
           </div>
@@ -117,7 +179,7 @@ export default function PreventeTechnicienSavPage() {
         <section className="pv-hero">
           <div className="l-container pv-hero-grid">
             <div>
-              <p className="pv-eyebrow">Parcours métier · Pré-vente</p>
+              <p className="pv-eyebrow">Parcours métier · Inscriptions ouvertes</p>
               <h1>Devenir technicien SAV en 12 semaines</h1>
               <p className="pv-hero-lede">
                 De la panne à la restitution client : matériel, montage,
@@ -142,7 +204,7 @@ export default function PreventeTechnicienSavPage() {
 
               <div className="pv-cta-row">
                 <BuyButton className="l-m-btn">
-                  Réserver ma place — 49 €
+                  Réserver ma place — {priceLabel}
                   <ArrowRight className="pv-icon" aria-hidden="true" />
                 </BuyButton>
                 <a href="#programme" className="l-m-btn l-m-btn-outline">
@@ -152,50 +214,28 @@ export default function PreventeTechnicienSavPage() {
 
               <p className="pv-hero-note">
                 <ShieldCheck className="pv-icon" aria-hidden="true" />
-                Paiement unique · Sans abonnement · Liste d&apos;attente
-                gratuite
+                Paiement unique · Sans abonnement · Accès permanent
               </p>
             </div>
 
-            <aside className="pv-price-card" aria-label="Offre early bird">
-              <span className="pv-price-badge">
-                <Sparkles className="pv-icon" aria-hidden="true" /> Early bird ·
-                10 places
-              </span>
-              <h2 className="pv-price-title">Le parcours complet</h2>
-              <div className="pv-price-amount">
-                49 € <span className="pv-price-old">99 €</span>
-              </div>
-              <p className="pv-price-sub">
-                Paiement unique · Accès permanent au contenu
-              </p>
-              <ul className="pv-price-list">
-                <li>
-                  <CheckCircle2 className="pv-icon" aria-hidden="true" />
-                  {SAV_COURSE_COUNT} cours répartis sur 12 semaines
-                </li>
-                <li>
-                  <CheckCircle2 className="pv-icon" aria-hidden="true" />
-                  {SCENARIOS.length} diagnostics interactifs
-                </li>
-                <li>
-                  <CheckCircle2 className="pv-icon" aria-hidden="true" />
-                  {EXAM_COUNT} examens blancs + {SAV_CASES.length} études de cas
-                </li>
-                <li>
-                  <CheckCircle2 className="pv-icon" aria-hidden="true" />
-                  Attestation de réussite (non officielle)
-                </li>
-              </ul>
-              <BuyButton className="l-m-btn pv-price-cta">
-                Réserver ma place — 49 €
-                <ArrowRight className="pv-icon" aria-hidden="true" />
-              </BuyButton>
-              <p className="pv-price-note">
-                Paiement unique via Stripe, géré par un adulte responsable du
-                compte. 49 € pour les 10 premières places, puis 99 €.
-              </p>
-            </aside>
+            <PricePanel offer={offer} ariaLabel="Tarif du parcours">
+              <li>
+                <CheckCircle2 className="pv-icon" aria-hidden="true" />
+                {SAV_COURSE_COUNT} cours répartis sur 12 semaines
+              </li>
+              <li>
+                <CheckCircle2 className="pv-icon" aria-hidden="true" />
+                {SCENARIOS.length} diagnostics interactifs
+              </li>
+              <li>
+                <CheckCircle2 className="pv-icon" aria-hidden="true" />
+                {EXAM_COUNT} examens blancs + {SAV_CASES.length} études de cas
+              </li>
+              <li>
+                <CheckCircle2 className="pv-icon" aria-hidden="true" />
+                Attestation de réussite (non officielle)
+              </li>
+            </PricePanel>
           </div>
         </section>
 
@@ -459,54 +499,43 @@ export default function PreventeTechnicienSavPage() {
               <h2>Un seul prix, une seule fois</h2>
               <p>
                 Pas de palier, pas d&apos;abonnement, pas de contenu caché
-                derrière une formule supérieure. Le parcours complet coûte 99 €,
-                avec 10 places early bird à 49 € pour la première promotion.
+                derrière une formule supérieure.{' '}
+                {offer.earlyBird
+                  ? `Le parcours complet coûte ${formatEuros(
+                      offer.standardAmount,
+                    )}, avec ${offer.remaining} ${
+                      offer.remaining > 1 ? 'places' : 'place'
+                    } early bird à ${formatEuros(
+                      offer.earlyAmount,
+                    )} pour la première promotion.`
+                  : `Le parcours complet coûte ${formatEuros(
+                      offer.standardAmount,
+                    )}. Les places early bird sont toutes vendues : le tarif early bird est terminé.`}
               </p>
             </div>
 
-            <aside className="pv-price-card">
-              <span className="pv-price-badge">
-                <Sparkles className="pv-icon" aria-hidden="true" /> Early bird ·
-                10 places
-              </span>
-              <h2 className="pv-price-title">Le parcours complet</h2>
-              <div className="pv-price-amount">
-                49 € <span className="pv-price-old">99 €</span>
-              </div>
-              <p className="pv-price-sub">
-                Paiement unique · Accès permanent au contenu
-              </p>
-              <ul className="pv-price-list">
-                <li>
-                  <CheckCircle2 className="pv-icon" aria-hidden="true" />
-                  {SAV_COURSE_COUNT} cours organisés sur 12 semaines
-                </li>
-                <li>
-                  <CheckCircle2 className="pv-icon" aria-hidden="true" />
-                  12 ateliers pratiques et 12 livrables
-                </li>
-                <li>
-                  <CheckCircle2 className="pv-icon" aria-hidden="true" />
-                  {SCENARIOS.length} diagnostics interactifs
-                </li>
-                <li>
-                  <CheckCircle2 className="pv-icon" aria-hidden="true" />
-                  {EXAM_COUNT} examens blancs + {SAV_CASES.length} études de cas
-                </li>
-                <li>
-                  <CheckCircle2 className="pv-icon" aria-hidden="true" />
-                  Attestation de réussite (non officielle)
-                </li>
-              </ul>
-              <BuyButton className="l-m-btn pv-price-cta">
-                Réserver ma place — 49 €
-                <ArrowRight className="pv-icon" aria-hidden="true" />
-              </BuyButton>
-              <p className="pv-price-note">
-                Paiement sécurisé via Stripe, géré par un adulte responsable du
-                compte. Paiement unique, aucun abonnement.
-              </p>
-            </aside>
+            <PricePanel offer={offer} ariaLabel="Tarif du parcours">
+              <li>
+                <CheckCircle2 className="pv-icon" aria-hidden="true" />
+                {SAV_COURSE_COUNT} cours organisés sur 12 semaines
+              </li>
+              <li>
+                <CheckCircle2 className="pv-icon" aria-hidden="true" />
+                12 ateliers pratiques et 12 livrables
+              </li>
+              <li>
+                <CheckCircle2 className="pv-icon" aria-hidden="true" />
+                {SCENARIOS.length} diagnostics interactifs
+              </li>
+              <li>
+                <CheckCircle2 className="pv-icon" aria-hidden="true" />
+                {EXAM_COUNT} examens blancs + {SAV_CASES.length} études de cas
+              </li>
+              <li>
+                <CheckCircle2 className="pv-icon" aria-hidden="true" />
+                Attestation de réussite (non officielle)
+              </li>
+            </PricePanel>
           </div>
         </section>
 
@@ -517,17 +546,17 @@ export default function PreventeTechnicienSavPage() {
           <div className="l-container">
             <div className="pv-waitlist">
               <div>
-                <p className="pv-eyebrow">Liste d&apos;attente</p>
-                <h2>Sois prévenu quand les 10 places ouvrent</h2>
+                <p className="pv-eyebrow">Rester informé</p>
+                <h2>Pas encore prêt ? Reste informé</h2>
                 <p className="pv-waitlist-lede">
-                  Laisse ton email pour recevoir l&apos;ouverture de la
-                  pré-vente et le lien de paiement. Rien à payer maintenant,
-                  aucune obligation.
+                  Laisse ton email pour être prévenu des nouveaux contenus et
+                  des prochaines sessions du parcours. Rien à payer, aucune
+                  obligation.
                 </p>
                 <ul className="pv-waitlist-points">
                   <li>
                     <CheckCircle2 className="pv-icon" aria-hidden="true" />
-                    Priorité sur les 10 places à 49 €
+                    Être informé en premier des nouveautés du parcours
                   </li>
                   <li>
                     <CheckCircle2 className="pv-icon" aria-hidden="true" />
@@ -602,20 +631,33 @@ export default function PreventeTechnicienSavPage() {
                   <span>Je suis mineur, puis-je m&apos;inscrire ?</span>
                 </summary>
                 <p>
-                  Tu peux rejoindre la liste d&apos;attente dès maintenant. Pour
-                  un achat, l&apos;accord d&apos;un adulte responsable sera
-                  nécessaire. Le paiement sera traité par un adulte titulaire
-                  du compte.
+                  Oui, avec l&apos;accord d&apos;un adulte responsable. Le
+                  paiement est effectué par cet adulte, titulaire de la carte
+                  bancaire.
                 </p>
               </details>
               <details>
                 <summary>
-                  <span>Quand le paiement ouvre-t-il ?</span>
+                  <span>Comment se passe le paiement ?</span>
                 </summary>
                 <p>
-                  La page est en pré-vente : les paiements ouvriront après
-                  validation de la première promotion. Les personnes inscrites
-                  sur la liste seront prévenues avant tout le monde.
+                  Tu cliques sur « Réserver ma place », tu crées ton compte ou
+                  tu te connectes, puis tu paies par carte sur la page sécurisée
+                  Stripe. Le paiement est unique : aucun abonnement, aucune
+                  reconduction. Ton accès s&apos;active immédiatement.
+                </p>
+              </details>
+              <details>
+                <summary>
+                  <span>
+                    Que se passe-t-il une fois les 10 places vendues ?
+                  </span>
+                </summary>
+                <p>
+                  Le tarif early bird s&apos;arrête automatiquement et le
+                  parcours passe au prix normal, {formatEuros(offer.standardAmount)}.
+                  La page affiche toujours le prix réel : ce que tu vois est ce
+                  que tu paies.
                 </p>
               </details>
               <details>
@@ -623,10 +665,10 @@ export default function PreventeTechnicienSavPage() {
                   <span>Puis-je demander un remboursement ?</span>
                 </summary>
                 <p>
-                  Les conditions seront précisées avant l&apos;ouverture des
-                  paiements. Tu peux aussi consulter la page{' '}
-                  <Link href="/remboursement">remboursement</Link> dès
-                  maintenant.
+                  Oui. Conformément à la loi, tu as 14 jours après l&apos;achat
+                  pour te rétracter et être remboursé. Les détails et la marche
+                  à suivre sont sur la page{' '}
+                  <Link href="/remboursement">remboursement</Link>.
                 </p>
               </details>
             </div>

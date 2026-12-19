@@ -9,8 +9,8 @@ import { canAccess } from '@/lib/plans';
 import { LockedState } from '@/components/LockedState';
 
 export const metadata: Metadata = {
-  title: 'Constructeur PC gratuit — Vérifiez la compatibilité | HardwarePC',
-  description: 'Créez votre configuration PC, vérifiez la compatibilité des composants et comparez les prix. Outil gratuit sans inscription.',
+  title: 'Constructeur PC — Vérifiez la compatibilité | HardwarePC',
+  description: 'Compose ta configuration PC, vérifie la compatibilité des composants et obtiens un score. Inclus dans le parcours Technicien SAV.',
 };
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +28,7 @@ export default async function ConstructeurPage() {
           feature="Constructeur PC"
           required="PRO"
           current={user.plan}
-          description="L'atelier de montage est réservé à l'offre Pro et supérieures : vérifie la compatibilité de tes composants, sauvegarde tes builds et obtiens un score."
+          description="L'atelier de montage fait partie du parcours. Vérifie la compatibilité de tes composants, sauvegarde tes builds et obtiens un score."
         />
       </div>
     );

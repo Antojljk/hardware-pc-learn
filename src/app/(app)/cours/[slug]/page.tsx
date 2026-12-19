@@ -4,9 +4,15 @@ import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { Clock, CheckCircle2, ArrowLeft, ArrowRight, AlertTriangle, Lightbulb, Target, Settings, Sparkles, BookOpen } from 'lucide-react';
 import { CompleteButton } from './CompleteButton';
+import { LockedState } from '@/components/LockedState';
+import { canAccess } from '@/lib/plans';
 import { COURSES, TRACKS } from '@/content/courses';
 import { SAV_MODULES, SAV_COURSE_SLUGS } from '@/content/parcours-technicien-sav';
 import type { Metadata } from 'next';
+
+// Les 8 premières leçons du parcours restent ouvertes à tous les comptes
+// (promesse de la landing). Au-delà, il faut avoir réservé sa place.
+const FREE_LESSON_COUNT = 8;
 
 type DbLesson = Awaited<ReturnType<typeof findDbLesson>>;
 type StaticCourse = (typeof COURSES)[number];
@@ -84,6 +90,27 @@ export default async function LessonPage({ params }: { params: { slug: string } 
   const dbLesson = await findDbLesson(params.slug);
   const course = COURSES.find((item) => item.slug === params.slug) ?? null;
   if (!dbLesson && !course) notFound();
+
+  // Accès payant : leçon offerte (dans les 8 premières) ou compte élève.
+  const savIndex = SAV_COURSE_SLUGS.indexOf(params.slug);
+  const isFreePreview = savIndex >= 0 && savIndex < FREE_LESSON_COUNT;
+  if (!isFreePreview && !canAccess(user.plan, 'courses_full', user.id)) {
+    return (
+      <article className="space-y-6 max-w-3xl">
+        <nav className="flex flex-wrap items-center gap-2 text-xs text-muted anim-rise">
+          <Link href="/cours" className="inline-flex items-center gap-1.5 hover:text-text transition-colors">
+            <ArrowLeft className="w-3.5 h-3.5" /> Cours
+          </Link>
+        </nav>
+        <LockedState
+          feature={dbLesson?.title ?? course!.title}
+          required="ULTIMATE"
+          current={user.plan}
+          description="Cette leçon fait partie du parcours complet. Les 8 premières leçons sont offertes — celle-ci s'ouvre dès que ta place est réservée."
+        />
+      </article>
+    );
+  }
 
   let progress: { completed: boolean } | null = null;
   if (dbLesson) {

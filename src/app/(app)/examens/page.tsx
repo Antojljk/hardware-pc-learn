@@ -20,7 +20,7 @@ export default async function ExamsPage() {
           feature="Examens blancs"
           required="ESSENTIEL"
           current={user.plan}
-          description="Les examens blancs sont réservés à l'offre Essentiel et supérieures. Ils valident tes acquis en conditions réelles."
+          description="Les examens blancs font partie du parcours. Ils valident tes acquis en conditions réelles."
         />
       </div>
     );

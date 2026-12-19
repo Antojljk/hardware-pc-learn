@@ -46,14 +46,14 @@ export function Hero() {
             </p>
 
             <div className="l-s01-actions">
-              <Link href="/auth" className="l-m-btn l-s01-cta-primary">
+              <Link href="/cours" className="l-m-btn l-s01-cta-primary">
                 Commencer gratuitement
                 <svg className="l-s01-cta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="16" height="16" aria-hidden="true">
                   <path d="M5 12h14M13 5l7 7-7 7" />
                 </svg>
               </Link>
-              <Link href="/offres" className="l-m-btn-outline l-s01-ghost">
-                Voir nos offres
+              <Link href="/parcours-technicien-sav" className="l-m-btn-outline l-s01-ghost">
+                Découvrir le parcours
               </Link>
             </div>
 

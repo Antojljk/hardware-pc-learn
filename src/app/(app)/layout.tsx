@@ -1,4 +1,3 @@
-import { redirect } from 'next/navigation';
 import { Sidebar } from '@/components/shell/Sidebar';
 import { TopBar } from '@/components/shell/TopBar';
 import { MobileNav } from '@/components/shell/MobileNav';
@@ -6,7 +5,6 @@ import { SessionProvider } from '@/components/shell/SessionProvider';
 import type { ResumeInfo } from '@/components/shell/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { isOwnerUser } from '@/lib/owner';
 import { COURSES } from '@/content/courses';
 import {
   PARCOURS_TECHNICIEN_SAV,
@@ -60,13 +58,10 @@ async function loadResume(userId: string): Promise<ResumeInfo | null> {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
 
-  // Accès anticipé : seul le compte propriétaire peut utiliser l'application.
-  // Un visiteur non connecté garde l'accès à /auth (dans ce même groupe) ;
-  // un compte connecté non autorisé est renvoyé vers la page d'accès anticipé.
-  if (user && !isOwnerUser(user)) {
-    redirect('/acces-anticipe');
-  }
-
+  // Le groupe (app) est ouvert : chacun peut voir les leçons offertes.
+  // Les parties payantes sont verrouillées page par page avec `canAccess`
+  // et le composant <LockedState /> — pas de redirection globale, sinon le
+  // visiteur ne peut même pas goûter aux 8 leçons gratuites.
   const resume = user ? await loadResume(user.id) : null;
 
   return (

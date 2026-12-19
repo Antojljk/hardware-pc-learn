@@ -33,7 +33,7 @@ export default async function InterviewsHome() {
           feature="Simulations d'entretiens"
           required="ESSENTIEL"
           current={user.plan}
-          description="Les entretiens blancs sont réservés à l'offre Essentiel et supérieures. Débloque 5 métiers et 4 niveaux de difficulté."
+          description="Les entretiens blancs font partie du parcours. Débloque 5 métiers et 4 niveaux de difficulté."
         />
       </div>
     );

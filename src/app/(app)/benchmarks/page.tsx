@@ -23,7 +23,7 @@ export default async function BenchmarksPage() {
           feature="Benchmarks & Analyse"
           required="PRO"
           current={user.plan}
-          description="L&apos;analyse des benchmarks est réservée à l&apos;offre Pro et supérieures : apprends à interpréter les chiffres pour optimiser tes performances."
+          description="L&apos;analyse des benchmarks fait partie du parcours : apprends à interpréter les chiffres pour optimiser tes performances."
         />
       </div>
     );

@@ -24,29 +24,24 @@ export function NavBar() {
 
         <ul id="l-nav-links" className="l-nav-links">
           <li>
-            <a href="#section01" className="l-nav-link">
-              <span>Apprendre</span>
-            </a>
+            <Link href="/parcours-technicien-sav" className="l-nav-link">
+              <span>Le parcours</span>
+            </Link>
           </li>
           <li>
-            <a href="#section02" className="l-nav-link">
-              <span>Parcours</span>
-            </a>
+            <Link href="/cours" className="l-nav-link">
+              <span>Cours gratuits</span>
+            </Link>
           </li>
           <li>
-            <a href="#section03" className="l-nav-link">
-              <span>Constructeur</span>
-            </a>
-          </li>
-          <li>
-            <a href="#section04" className="l-nav-link">
+            <Link href="/glossaire" className="l-nav-link">
               <span>Glossaire</span>
-            </a>
+            </Link>
           </li>
           <li>
-            <a href="#section05" className="l-nav-link">
-              <span>Quiz</span>
-            </a>
+            <Link href="/contact" className="l-nav-link">
+              <span>Contact</span>
+            </Link>
           </li>
         </ul>
 
@@ -54,8 +49,8 @@ export function NavBar() {
           <Link href="/auth" className="text-sm font-medium hover:text-accent transition-colors">
             Se connecter
           </Link>
-          <Link href="/auth" className="l-m-btn l-nav-cta">
-            S&apos;inscrire
+          <Link href="/parcours-technicien-sav#tarif" className="l-m-btn l-nav-cta">
+            Réserver ma place
           </Link>
         </div>
 

@@ -55,10 +55,10 @@ export function WaitlistForm() {
       <div className="pv-form-success" role="status">
         <CheckCircle2 className="pv-form-success-icon" aria-hidden="true" />
         <div>
-          <strong>C&apos;est noté, tu es sur la liste.</strong>
+          <strong>C&apos;est noté, tu es inscrit.</strong>
           <p>
-            Les 10 places early bird sont limitées. On t&apos;écrit en priorité
-            pour les prochaines places et les nouveautés du parcours.
+            On t&apos;écrit pour les nouveautés du parcours et les prochaines
+            sessions. Aucun spam, désinscription en un clic.
           </p>
         </div>
       </div>
@@ -117,15 +117,15 @@ export function WaitlistForm() {
           </>
         ) : (
           <>
-            Je rejoins la liste d&apos;attente
+            Je reste informé
             <ArrowRight className="pv-icon" aria-hidden="true" />
           </>
         )}
       </button>
 
       <p className="pv-form-note">
-        Pas de carte bancaire. Ton email sert uniquement à t&apos;avertir de
-        l&apos;ouverture du parcours — désinscription en un clic.
+        Pas de carte bancaire. Ton email sert uniquement à te tenir informé du
+        parcours — désinscription en un clic.
       </p>
     </form>
   );

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Check } from 'lucide-react';
+import { formatEuros, getParcoursOfferSafe } from '@/lib/parcours-offer';
 
 const FEATURES = [
   '12 modules sur 12 semaines (~4 h/semaine)',
@@ -11,7 +12,14 @@ const FEATURES = [
   'Accès permanent, sans abonnement',
 ];
 
-export function PricingCTA() {
+// Prix lu en direct (même source que le paiement Stripe) : la page d'accueil
+// affiche toujours le tarif réellement facturé.
+export async function PricingCTA() {
+  const offer = await getParcoursOfferSafe();
+  const priceLabel = formatEuros(offer.amount);
+  const standardLabel = formatEuros(offer.standardAmount);
+  const placeWord = offer.remaining > 1 ? 'places' : 'place';
+
   return (
     <section data-l-section="pricing-cta" aria-labelledby="l-pricing-cta-title">
       <div className="l-container">
@@ -22,8 +30,11 @@ export function PricingCTA() {
               Un seul parcours. Un seul prix.
             </h2>
             <p className="l-pricing-cta-lede">
-              Pas d&apos;abonnement, pas de formules à comparer. Tu réserves le
-              parcours complet et tu le gardes.
+              Pas d&apos;abonnement, pas de formules à comparer : tu réserves le
+              parcours complet, une fois, et tu le gardes.{' '}
+              {offer.earlyBird
+                ? `Early bird : ${priceLabel} pour les ${offer.limit} premières places, puis ${standardLabel}.`
+                : `Tarif actuel : ${priceLabel}, paiement unique.`}
             </p>
           </header>
 
@@ -32,7 +43,9 @@ export function PricingCTA() {
             <div className="l-pricing-cta-lifetime-text">
               <span className="l-pricing-cta-lifetime-eyebrow">
                 <span className="l-pricing-cta-lifetime-eyebrow-dot" aria-hidden="true" />
-                Early bird — 10 places
+                {offer.earlyBird
+                  ? `Early bird — ${offer.remaining} ${placeWord} restante${offer.remaining > 1 ? 's' : ''}`
+                  : 'Tarif normal — places ouvertes'}
               </span>
               <h3 className="l-pricing-cta-lifetime-title">
                 Devenir technicien SAV <em>en 12 semaines</em>.
@@ -54,18 +67,20 @@ export function PricingCTA() {
             </div>
 
             <div className="l-pricing-cta-lifetime-price-block">
-              <div className="l-pricing-cta-lifetime-amount">49 €</div>
+              <div className="l-pricing-cta-lifetime-amount">{priceLabel}</div>
               <div className="l-pricing-cta-lifetime-period">
-                au lieu de 99 € · paiement unique
+                {offer.earlyBird
+                  ? `au lieu de ${standardLabel} · paiement unique`
+                  : 'paiement unique · accès permanent'}
               </div>
               <Link
-                href="/parcours-technicien-sav"
+                href="/parcours-technicien-sav#tarif"
                 className="l-pricing-cta-lifetime-btn"
               >
-                Réserver ma place
+                Réserver ma place — {priceLabel}
               </Link>
               <p className="l-pricing-cta-lifetime-guarantee">
-                8 leçons offertes pour commencer
+                <Link href="/cours">8 leçons offertes pour commencer</Link>
               </p>
             </div>
           </div>
@@ -74,7 +89,7 @@ export function PricingCTA() {
             <Link href="/parcours-technicien-sav" className="l-m-btn l-pricing-cta-primary">
               Découvrir le parcours
             </Link>
-            <Link href="/auth" className="l-m-btn-outline l-pricing-cta-secondary">
+            <Link href="/cours" className="l-m-btn-outline l-pricing-cta-secondary">
               Commencer gratuitement
             </Link>
           </div>
