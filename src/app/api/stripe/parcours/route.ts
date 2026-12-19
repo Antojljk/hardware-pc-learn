@@ -12,44 +12,21 @@ import type Stripe from 'stripe';
 // le compte en ULTIMATE. Il lit aussi `metadata.offer` pour distinguer les
 // ventes early bird des ventes au tarif normal.
 //
-// Les prix sont configurés côté Stripe Dashboard :
-//   - STRIPE_PRICE_PARCOURS_EARLY : 49 € (paiement unique)
-//   - STRIPE_PRICE_PARCOURS       : 99 € (paiement unique)
-//
-// Les variables peuvent contenir soit un ID de prix (price_...), soit un ID
-// de produit (prod_...) : dans ce cas on résout le prix à l'unité du produit.
-// Évite les erreurs « No such price » quand le Dashboard affiche les deux.
+// Les montants sont définis directement ici (en centimes d'euro), via
+// `price_data` : plus aucun ID de prix (price_...) ou de produit (prod_...)
+// à copier depuis le Dashboard, et aucun problème de mode test/live.
+// Les variables d'env peuvent contenir un montant en centimes pour ajuster :
+//   - STRIPE_PRICE_PARCOURS_EARLY : 4900 (49 €)
+//   - STRIPE_PRICE_PARCOURS       : 9900 (99 €)
 
 const EARLY_BIRD_LIMIT = 10;
+const EARLY_BIRD_AMOUNT = 4900;
+const STANDARD_AMOUNT = 9900;
 
-// Accepte un ID de prix (price_...) ou de produit (prod_...) et renvoie
-// toujours un ID de prix exploitable par Checkout.
-async function resolvePriceId(stripe: Stripe, value: string): Promise<string> {
-  if (value.startsWith('price_')) return value;
-
-  if (!value.startsWith('prod_')) {
-    throw new Error(`Identifiant Stripe inattendu (ni price_ ni prod_) : ${value}`);
-  }
-
-  // Prix par défaut du produit, s'il existe.
-  const product = await stripe.products.retrieve(value);
-  const defaultPrice = product.default_price;
-  if (defaultPrice) {
-    return typeof defaultPrice === 'string' ? defaultPrice : defaultPrice.id;
-  }
-
-  // Sinon, premier prix à l'unité actif.
-  const prices = await stripe.prices.list({
-    product: value,
-    active: true,
-    type: 'one_time',
-    limit: 1,
-  });
-  const price = prices.data[0];
-  if (!price) {
-    throw new Error(`Aucun prix à l'unité actif pour le produit ${value}`);
-  }
-  return price.id;
+// Un montant en centimes depuis l'env, sinon la valeur par défaut.
+function amountFromEnv(value: string | undefined, fallback: number): number {
+  const parsed = Number.parseInt(value ?? '', 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 // Source de vérité pour les places early bird : les sessions de paiement
@@ -87,23 +64,10 @@ export async function POST() {
       );
     }
 
-    const earlyPriceRef = process.env.STRIPE_PRICE_PARCOURS_EARLY;
-    const standardPriceRef = process.env.STRIPE_PRICE_PARCOURS;
-    if (!earlyPriceRef || !standardPriceRef) {
-      return NextResponse.json(
-        {
-          error: "Les ventes ne sont pas encore ouvertes. Inscris-toi sur la liste d'attente.",
-          code: 'not_configured',
-        },
-        { status: 503 }
-      );
-    }
+    const earlyAmount = amountFromEnv(process.env.STRIPE_PRICE_PARCOURS_EARLY, EARLY_BIRD_AMOUNT);
+    const standardAmount = amountFromEnv(process.env.STRIPE_PRICE_PARCOURS, STANDARD_AMOUNT);
 
     const stripe = getStripe();
-    const [earlyPriceId, standardPriceId] = await Promise.all([
-      resolvePriceId(stripe, earlyPriceRef),
-      resolvePriceId(stripe, standardPriceRef),
-    ]);
     const earlySales = await countEarlyBirdSales(stripe);
     const isEarly = earlySales < EARLY_BIRD_LIMIT;
 
@@ -129,7 +93,18 @@ export async function POST() {
       customer: customerId,
       payment_method_types: ['card'],
       line_items: [
-        { price: isEarly ? earlyPriceId : standardPriceId, quantity: 1 },
+        {
+          price_data: {
+            currency: 'eur',
+            product_data: {
+              name: isEarly
+                ? 'Parcours Technicien SAV — Tarif early bird'
+                : 'Parcours Technicien SAV en 12 semaines',
+            },
+            unit_amount: isEarly ? earlyAmount : standardAmount,
+          },
+          quantity: 1,
+        },
       ],
       mode: 'payment',
       success_url: `${siteUrl()}/parcours-technicien-sav/merci?session_id={CHECKOUT_SESSION_ID}`,
