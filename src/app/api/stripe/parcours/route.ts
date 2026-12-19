@@ -15,8 +15,42 @@ import type Stripe from 'stripe';
 // Les prix sont configurés côté Stripe Dashboard :
 //   - STRIPE_PRICE_PARCOURS_EARLY : 49 € (paiement unique)
 //   - STRIPE_PRICE_PARCOURS       : 99 € (paiement unique)
+//
+// Les variables peuvent contenir soit un ID de prix (price_...), soit un ID
+// de produit (prod_...) : dans ce cas on résout le prix à l'unité du produit.
+// Évite les erreurs « No such price » quand le Dashboard affiche les deux.
 
 const EARLY_BIRD_LIMIT = 10;
+
+// Accepte un ID de prix (price_...) ou de produit (prod_...) et renvoie
+// toujours un ID de prix exploitable par Checkout.
+async function resolvePriceId(stripe: Stripe, value: string): Promise<string> {
+  if (value.startsWith('price_')) return value;
+
+  if (!value.startsWith('prod_')) {
+    throw new Error(`Identifiant Stripe inattendu (ni price_ ni prod_) : ${value}`);
+  }
+
+  // Prix par défaut du produit, s'il existe.
+  const product = await stripe.products.retrieve(value);
+  const defaultPrice = product.default_price;
+  if (defaultPrice) {
+    return typeof defaultPrice === 'string' ? defaultPrice : defaultPrice.id;
+  }
+
+  // Sinon, premier prix à l'unité actif.
+  const prices = await stripe.prices.list({
+    product: value,
+    active: true,
+    type: 'one_time',
+    limit: 1,
+  });
+  const price = prices.data[0];
+  if (!price) {
+    throw new Error(`Aucun prix à l'unité actif pour le produit ${value}`);
+  }
+  return price.id;
+}
 
 // Source de vérité pour les places early bird : les sessions de paiement
 // réellement payées dans Stripe. Évite une migration de base et reste exact
@@ -53,9 +87,9 @@ export async function POST() {
       );
     }
 
-    const earlyPriceId = process.env.STRIPE_PRICE_PARCOURS_EARLY;
-    const standardPriceId = process.env.STRIPE_PRICE_PARCOURS;
-    if (!earlyPriceId || !standardPriceId) {
+    const earlyPriceRef = process.env.STRIPE_PRICE_PARCOURS_EARLY;
+    const standardPriceRef = process.env.STRIPE_PRICE_PARCOURS;
+    if (!earlyPriceRef || !standardPriceRef) {
       return NextResponse.json(
         {
           error: "Les ventes ne sont pas encore ouvertes. Inscris-toi sur la liste d'attente.",
@@ -66,6 +100,10 @@ export async function POST() {
     }
 
     const stripe = getStripe();
+    const [earlyPriceId, standardPriceId] = await Promise.all([
+      resolvePriceId(stripe, earlyPriceRef),
+      resolvePriceId(stripe, standardPriceRef),
+    ]);
     const earlySales = await countEarlyBirdSales(stripe);
     const isEarly = earlySales < EARLY_BIRD_LIMIT;
 
