@@ -11,7 +11,7 @@ import {
   AlertTriangle,
   TrendingUp,
 } from 'lucide-react';
-import { planLabel } from '@/lib/plans';
+import { accessLabel } from '@/lib/plans';
 
 export default function FormsClient({ user }: { user: User }) {
   const router = useRouter();
@@ -251,14 +251,14 @@ export default function FormsClient({ user }: { user: User }) {
           <AlertTriangle className="w-4 h-4 text-text" /> Gestion du compte
         </h2>
         <div className="space-y-4">
-          {/* Plan actuel */}
+          {/* Accès au parcours */}
            <div className="card p-4">
              <div className="flex items-center justify-between mb-2">
-               <span className="font-medium text-text">Offre actuelle</span>
-               <span className="badge-accent">{planLabel(user.plan)}</span>
+               <span className="font-medium text-text">Ton accès</span>
+               <span className="badge-accent">{accessLabel(user.plan)}</span>
              </div>
              <p className="text-sm text-muted">
-                Pour changer d&apos;offre, rendez-vous sur la page des <Link href="/offres" className="text-text underline">tarifs</Link>.
+                Un seul parcours, un seul paiement. Pour débloquer les 47 cours, rendez-vous sur la page du <Link href="/parcours-technicien-sav#tarif" className="text-text underline">parcours</Link>.
              </p>
            </div>
 

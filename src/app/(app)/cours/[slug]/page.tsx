@@ -7,12 +7,15 @@ import { CompleteButton } from './CompleteButton';
 import { LockedState } from '@/components/LockedState';
 import { canAccess } from '@/lib/plans';
 import { COURSES, TRACKS } from '@/content/courses';
-import { SAV_MODULES, SAV_COURSE_SLUGS } from '@/content/parcours-technicien-sav';
+import {
+  SAV_MODULES,
+  SAV_COURSE_SLUGS,
+  FREE_PREVIEW_COUNT as FREE_LESSON_COUNT,
+} from '@/content/parcours-technicien-sav';
 import type { Metadata } from 'next';
 
 // Les 8 premières leçons du parcours restent ouvertes à tous les comptes
 // (promesse de la landing). Au-delà, il faut avoir réservé sa place.
-const FREE_LESSON_COUNT = 8;
 
 type DbLesson = Awaited<ReturnType<typeof findDbLesson>>;
 type StaticCourse = (typeof COURSES)[number];

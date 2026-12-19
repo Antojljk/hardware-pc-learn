@@ -8,12 +8,16 @@ import {
   Clock,
   Compass,
   FileCheck2,
+  Gift,
   Layers,
+  Lock,
 } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
+import { canAccess } from '@/lib/plans';
 import { EXAMS } from '@/content/quizzes';
 import {
+  FREE_PREVIEW_COUNT,
   PARCOURS_TECHNICIEN_SAV,
   SAV_COURSE_COUNT,
   SAV_COURSE_SLUGS,
@@ -28,6 +32,7 @@ export const metadata: Metadata = {
 
 export default async function CoursesPage() {
   const user = await getCurrentUser();
+  const hasFullAccess = canAccess(user?.plan, 'courses_full', user?.id);
 
   // Le catalogue pédagogique est statique : si la base n'est pas disponible
   // (production non alimentée), la page reste affichable sans progression.
@@ -90,6 +95,20 @@ export default async function CoursesPage() {
             >
               Voir le programme détaillé <ArrowRight className="w-3.5 h-3.5" />
             </Link>
+            {!hasFullAccess && (
+              <p className="flex items-center gap-1.5 text-xs text-muted">
+                <Gift className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
+                <span>
+                  Les {FREE_PREVIEW_COUNT} premières leçons sont offertes.{' '}
+                  <Link
+                    href="/parcours-technicien-sav#tarif"
+                    className="font-medium text-accent hover:underline underline-offset-4"
+                  >
+                    Débloquer les {SAV_COURSE_COUNT} cours
+                  </Link>
+                </span>
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-3 gap-3 w-full sm:w-auto sm:min-w-[340px]">
@@ -188,6 +207,8 @@ export default async function CoursesPage() {
                 <ul className="mt-4 grid sm:grid-cols-2 gap-2.5">
                   {courses.map((course, index) => {
                     const isDone = completedSlugs.has(course.slug);
+                    const isPreview = SAV_COURSE_SLUGS.indexOf(course.slug) < FREE_PREVIEW_COUNT;
+                    const isLocked = !hasFullAccess && !isPreview;
                     return (
                       <li key={course.slug}>
                         <Link
@@ -220,7 +241,17 @@ export default async function CoursesPage() {
                               <span className="capitalize">{course.level}</span>
                             </div>
                           </div>
-                          <ChevronRight className="w-4 h-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
+                          {!hasFullAccess && isPreview && (
+                            <span className="badge-muted shrink-0">Offert</span>
+                          )}
+                          {isLocked ? (
+                            <Lock
+                              className="w-4 h-4 shrink-0 text-faint"
+                              aria-label="Réservé au parcours"
+                            />
+                          ) : (
+                            <ChevronRight className="w-4 h-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
+                          )}
                         </Link>
                       </li>
                     );

@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { Bot, Sparkles, MessageCircle, Zap, Brain, Info } from 'lucide-react';
 import { TutorClient } from './TutorClient';
-import { canAccess, aiMonthlyLimit } from '@/lib/plans';
+import { canAccess } from '@/lib/plans';
 import { getAiUsage } from '@/lib/ai-quota';
 import { LockedState } from '@/components/LockedState';
 
@@ -88,11 +88,10 @@ export default async function TutorPage() {
       <section className="info-banner text-xs sm:text-sm anim-rise anim-rise-1">
         <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
         <span>
-          Mode local par défaut (réponses pédagogiques de la base). Une clé OpenAI peut être
-          ajoutée via la variable <code className="font-mono text-text">OPENAI_API_KEY</code>
-          pour activer le mode conversationnel avancé.
-          {' '}Tu disposes de <strong className="text-text">{aiMonthlyLimit(user.plan)} messages IA par mois</strong>
-          {' '}sur ton offre actuelle.
+          Ton accès inclut{' '}
+          <strong className="text-text">{initialQuota.limit} messages par mois</strong>.
+          Chaque question envoyée compte comme un message ; le quota se remet à zéro
+          au début de chaque mois.
         </span>
       </section>
 

@@ -346,6 +346,12 @@ export const SAV_COURSE_SLUGS: string[] = Array.from(
 
 export const SAV_COURSE_COUNT = SAV_COURSE_SLUGS.length;
 
+/**
+ * Nombre de leçons ouvertes sans réservation (promesse de la landing).
+ * Source unique partagée par la page cours et la page leçon.
+ */
+export const FREE_PREVIEW_COUNT = 8;
+
 const COURSE_BY_SLUG = new Map(COURSES.map((c) => [c.slug, c]));
 
 /** Slugs référencés dans le programme qui n'existent pas dans le catalogue. */

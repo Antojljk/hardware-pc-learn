@@ -111,7 +111,7 @@ export const ACCOUNT_SECTION: NavSection = {
   label: 'Compte',
   icon: User,
   items: [
-    { href: '/offres', label: 'Mon accès', icon: Tag },
+    { href: '/parcours-technicien-sav', label: 'Tarif & accès', icon: Tag },
     { href: '/profil', label: 'Profil', icon: User },
     { href: '/parametres', label: 'Paramètres', icon: Settings },
   ],

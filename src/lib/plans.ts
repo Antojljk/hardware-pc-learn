@@ -250,6 +250,17 @@ export function planLabel(plan: PrismaPlan | string | null | undefined): string 
   return getPlan(plan).label;
 }
 
+/**
+ * Libellé « produit » affiché dans l'interface. Le site ne vend qu'un seul
+ * parcours : on ne parle plus de « formule » mais d'accès au parcours.
+ */
+export function accessLabel(plan: PrismaPlan | string | null | undefined): string {
+  const key = getPlan(plan).key;
+  if (key === 'FREE') return 'Gratuit — 8 leçons offertes';
+  if (key === 'ULTIMATE') return 'Parcours complet';
+  return 'Accès ancien';
+}
+
 // =============================================================================
 // Limites mensuelles du Tuteur IA par offre
 // =============================================================================

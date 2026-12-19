@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { buildProgressionReport, SKILLS, type SkillKey } from '@/lib/progression';
-import { planLabel } from '@/lib/plans';
+import { accessLabel } from '@/lib/plans';
 import {
   User, Trophy, Flame, Sparkles, Mail, Calendar, ShieldCheck,
   TrendingUp, ChevronRight, Cpu, Stethoscope, Wrench, Gauge,
@@ -88,7 +88,7 @@ export default async function ProfilePage() {
                 </span>
                 <span aria-hidden className="text-faint">·</span>
                 <span className="badge-accent inline-flex items-center gap-1">
-                  <Crown className="w-3 h-3" /> Offre {planLabel(user.plan)}
+                  <Crown className="w-3 h-3" /> {accessLabel(user.plan)}
                 </span>
                 {user.isGuest && <span className="badge-warning">Invité</span>}
               </div>
@@ -333,7 +333,7 @@ export default async function ProfilePage() {
               value={formatRelative(user.lastActiveAt)}
             />
           )}
-          <InfoRow icon={Crown} label="Offre actuelle" value={planLabel(user.plan)} />
+          <InfoRow icon={Crown} label="Accès" value={accessLabel(user.plan)} />
           <InfoRow
             label="Type"
             value={user.isGuest ? 'Compte invité' : 'Compte standard'}
@@ -345,8 +345,8 @@ export default async function ProfilePage() {
             Modifier mon profil
             <ChevronRight className="w-4 h-4" />
           </Link>
-          <Link href="/offres" className="btn-outline">
-            Gérer mon offre
+          <Link href="/parcours-technicien-sav#tarif" className="btn-outline">
+            Voir les tarifs
             <ChevronRight className="w-4 h-4" />
           </Link>
           <Link href="/historique" className="btn-outline">

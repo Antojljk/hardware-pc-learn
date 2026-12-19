@@ -11,10 +11,10 @@ export default function AuthPage() {
             HardwarePC
           </Link>
           <Link
-            href="/offres"
+            href="/parcours-technicien-sav"
             className="text-sm text-muted hover:text-text transition-colors"
           >
-            Offres
+            Le parcours
           </Link>
         </div>
       </header>

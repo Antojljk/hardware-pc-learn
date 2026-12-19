@@ -684,7 +684,7 @@ export default async function PreventeTechnicienSavPage() {
           </span>
           <nav aria-label="Liens légaux">
             <Link href="/">Accueil</Link>
-            <Link href="/offres">Offres</Link>
+            <Link href="#tarif">Tarif</Link>
             <Link href="/contact">Contact</Link>
             <Link href="/mentions-legales">Mentions légales</Link>
             <Link href="/confidentialite">Confidentialité</Link>
