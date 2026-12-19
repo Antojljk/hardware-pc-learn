@@ -22,6 +22,8 @@ import {
   SAV_COURSE_COUNT,
   SAV_COURSE_SLUGS,
   coursesForModule,
+  formatMinutes,
+  weeklyPlanMinutes,
 } from '@/content/parcours-technicien-sav';
 
 const LEVEL_LABELS: Record<string, string> = {
@@ -145,6 +147,9 @@ export default async function ParcoursTechnicienSavPage() {
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="module-eyebrow">Semaine {module.week}</span>
+                <span className="badge-muted tabular-nums inline-flex items-center gap-1">
+                  <Clock3 className="w-3 h-3" /> {formatMinutes(weeklyPlanMinutes(module))}
+                </span>
                 {courses.length > 0 ? (
                   <span className="badge-muted tabular-nums">
                     {moduleDone} / {courses.length} cours

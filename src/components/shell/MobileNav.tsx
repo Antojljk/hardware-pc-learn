@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, Menu, X } from 'lucide-react';
+import { ArrowRight, Lock, Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAdminUser } from '@/lib/admin';
 import { useSession } from './SessionProvider';
 import {
   ACCOUNT_SECTION,
   ADMIN_ITEM,
+  LOCKED_HREFS,
   NAV_SECTIONS,
   isNavItemActive,
   type NavItem,
@@ -21,7 +22,10 @@ const PRIMARY_HREFS = ['/dashboard', '/parcours/technicien-sav', '/cours', '/dia
 
 export function MobileNav({ resume }: { resume?: ResumeInfo | null }) {
   const path = usePathname();
-  const { userId } = useSession();
+  const { userId, hasFullAccess } = useSession();
+  // Tant que l'élève n'a pas acheté, seuls les cours de base sont ouverts :
+  // les autres onglets affichent un cadenas dans les deux menus mobiles.
+  const locked = !hasFullAccess;
   const [open, setOpen] = useState(false);
 
   const allItems = useMemo(
@@ -84,7 +88,15 @@ export function MobileNav({ resume }: { resume?: ResumeInfo | null }) {
                     active ? 'text-accent' : 'text-muted',
                   )}
                 >
-                  <item.icon className="h-5 w-5" />
+                  <span className="relative">
+                    <item.icon className="h-5 w-5" />
+                    {locked && LOCKED_HREFS.has(item.href) && (
+                      <Lock
+                        className="absolute -right-2 -top-1 h-3 w-3 rounded-full bg-surface text-faint"
+                        aria-label="Réservé au parcours payant"
+                      />
+                    )}
+                  </span>
                   <span>{item.shortLabel ?? item.label}</span>
                 </Link>
               </li>
@@ -169,6 +181,7 @@ export function MobileNav({ resume }: { resume?: ResumeInfo | null }) {
                   <ul className="grid grid-cols-2 gap-1.5">
                     {section.items.map((item) => {
                       const active = isNavItemActive(path, item.href);
+                      const itemLocked = locked && LOCKED_HREFS.has(item.href);
                       return (
                         <li key={item.href}>
                           <Link
@@ -187,7 +200,13 @@ export function MobileNav({ resume }: { resume?: ResumeInfo | null }) {
                                 active ? 'text-accent' : 'text-faint',
                               )}
                             />
-                            <span className="truncate">{item.label}</span>
+                            <span className="truncate flex-1">{item.label}</span>
+                            {itemLocked && (
+                              <Lock
+                                className="h-3 w-3 shrink-0 text-faint"
+                                aria-label="Réservé au parcours payant"
+                              />
+                            )}
                           </Link>
                         </li>
                       );
@@ -205,6 +224,7 @@ export function MobileNav({ resume }: { resume?: ResumeInfo | null }) {
               <ul className="grid grid-cols-2 gap-1.5">
                 {accountItems.map((item) => {
                   const active = isNavItemActive(path, item.href);
+                  const itemLocked = locked && LOCKED_HREFS.has(item.href);
                   return (
                     <li key={item.href}>
                       <Link
@@ -223,7 +243,13 @@ export function MobileNav({ resume }: { resume?: ResumeInfo | null }) {
                             active ? 'text-accent' : 'text-faint',
                           )}
                         />
-                        <span className="truncate">{item.label}</span>
+                        <span className="truncate flex-1">{item.label}</span>
+                        {itemLocked && (
+                          <Lock
+                            className="h-3 w-3 shrink-0 text-faint"
+                            aria-label="Réservé au parcours payant"
+                          />
+                        )}
                       </Link>
                     </li>
                   );

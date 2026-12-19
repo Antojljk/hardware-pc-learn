@@ -15,6 +15,13 @@
 
 import { COURSES, type Course } from './courses';
 
+/** Une étape concrète du plan de la semaine (durée en minutes). */
+export type SAVWeeklyStep = {
+  label: string;
+  detail: string;
+  minutes: number;
+};
+
 export type SAVModule = {
   week: number;
   slug: string;
@@ -26,6 +33,8 @@ export type SAVModule = {
   practice: string;
   clientSkill: string;
   deliverable: string;
+  /** Travail guidé de la semaine : 4 étapes, 2 h 30 à 3 h au total. */
+  weeklyPlan: SAVWeeklyStep[];
 };
 
 export type SAVCaseStudy = {
@@ -57,6 +66,31 @@ export const SAV_MODULES: SAVModule[] = [
     clientSkill:
       "Accueillir une demande, écouter sans interrompre, reformuler la panne avec les mots du client.",
     deliverable: "Une fiche d'accueil de panne utilisable dès le premier rendez-vous.",
+    weeklyPlan: [
+      {
+        label: 'Lire « Comment fonctionne un ordinateur »',
+        detail:
+          'Note les cinq étapes entre l’appui sur le bouton et l’affichage du bureau.',
+        minutes: 45,
+      },
+      {
+        label: 'Lire « Les périphériques »',
+        detail:
+          'Repère l’entrée, la sortie et le stockage, et l’erreur typique de chaque famille.',
+        minutes: 30,
+      },
+      {
+        label: 'Atelier : trois pannes reformulées',
+        detail:
+          'Applique la méthode : symptôme observable, question au client, première hypothèse.',
+        minutes: 45,
+      },
+      {
+        label: 'Rédiger la fiche d’accueil',
+        detail: 'Remplis ta fiche sur une vraie demande et fais-la relire à quelqu’un.',
+        minutes: 30,
+      },
+    ],
   },
   {
     week: 2,
@@ -71,6 +105,31 @@ export const SAV_MODULES: SAVModule[] = [
     clientSkill:
       "Expliquer un composant à quelqu'un qui n'y connaît rien, sans se moquer de sa question.",
     deliverable: "Une fiche composants avec photo, rôle et panne typique.",
+    weeklyPlan: [
+      {
+        label: 'Lire CPU et GPU',
+        detail:
+          'Comprends le rôle de chaque puce et retiens les deux erreurs de vocabulaire à éviter.',
+        minutes: 80,
+      },
+      {
+        label: 'Lire RAM et stockage',
+        detail:
+          'Distingue mémoire vive et disque, puis note pourquoi la RAM se remplace si souvent.',
+        minutes: 60,
+      },
+      {
+        label: 'Atelier : nommer les composants',
+        detail:
+          'Ouvre un PC (ou une photo nette) et nomme chaque pièce à voix haute sans hésiter.',
+        minutes: 20,
+      },
+      {
+        label: 'Compléter la fiche composants',
+        detail: 'Une photo, un rôle, une panne typique par composant.',
+        minutes: 20,
+      },
+    ],
   },
   {
     week: 3,
@@ -85,6 +144,31 @@ export const SAV_MODULES: SAVModule[] = [
     clientSkill:
       "Éviter de promettre une compatibilité sans l'avoir vérifiée ; expliquer un refus de devis.",
     deliverable: "Une fiche de compatibilité en cinq lignes.",
+    weeklyPlan: [
+      {
+        label: 'Lire carte mère et chipset',
+        detail:
+          'Comprends le socket, le format et le rôle du chipset dans la communication entre pièces.',
+        minutes: 75,
+      },
+      {
+        label: 'Lire boîtier et alimentation',
+        detail:
+          'Relie dimensions, flux d’air et puissance : ce qui fait qu’une configuration tient ensemble.',
+        minutes: 45,
+      },
+      {
+        label: 'Atelier : vérifier une configuration',
+        detail:
+          'Prends deux configurations du commerce et coche socket, format, boîtier et puissance.',
+        minutes: 40,
+      },
+      {
+        label: 'Rédiger la fiche compatibilité',
+        detail: 'Cinq lignes : ce qui est compatible, ce qui ne l’est pas, et pourquoi.',
+        minutes: 20,
+      },
+    ],
   },
   {
     week: 4,
@@ -100,6 +184,31 @@ export const SAV_MODULES: SAVModule[] = [
     clientSkill:
       "Expliquer une limite thermique sans inquiéter, et proposer une solution proportionnée.",
     deliverable: "Un rapport thermique simple : relevés, cause probable, action proposée.",
+    weeklyPlan: [
+      {
+        label: 'Lire refroidissement et throttling',
+        detail:
+          'Comprends quand une chaleur est normale, quand elle est un symptôme, et ce qu’on peut corriger.',
+        minutes: 40,
+      },
+      {
+        label: 'Traiter les deux diagnostics thermiques',
+        detail:
+          'Surchauffe CPU et GPU chaud : plan d’action du moins coûteux au plus coûteux.',
+        minutes: 50,
+      },
+      {
+        label: 'Passer l’examen débutant',
+        detail:
+          'Fais-le sans notes, puis relis seulement les questions ratées.',
+        minutes: 50,
+      },
+      {
+        label: 'Rédiger le rapport thermique',
+        detail: 'Relevés, cause probable, action proposée — une page maximum.',
+        minutes: 30,
+      },
+    ],
   },
   {
     week: 5,
@@ -121,6 +230,31 @@ export const SAV_MODULES: SAVModule[] = [
     clientSkill:
       "Conseiller un achat honnête : dire quand un CPU moins cher suffit.",
     deliverable: "Un comparatif CPU en trois lignes, orienté usage.",
+    weeklyPlan: [
+      {
+        label: 'Lire architecture CPU, Zen et Infinity Fabric',
+        detail:
+          'Comprends les cœurs, les chiplets et le lien entre le CPU et le reste de la carte.',
+        minutes: 90,
+      },
+      {
+        label: 'Lire cache, fréquences et cœurs/threads',
+        detail:
+          'Apprends à lire une fiche technique sans tomber dans les chiffres marketing.',
+        minutes: 45,
+      },
+      {
+        label: 'Atelier : comparer deux CPU',
+        detail:
+          'Choisis deux modèles et note trois différences qui changent vraiment l’usage.',
+        minutes: 20,
+      },
+      {
+        label: 'Écrire le comparatif',
+        detail: 'Trois lignes orientées usage : jeu, bureautique, création.',
+        minutes: 20,
+      },
+    ],
   },
   {
     week: 6,
@@ -135,6 +269,31 @@ export const SAV_MODULES: SAVModule[] = [
     clientSkill:
       "Expliquer la différence entre FPS moyens, 1 % low et frametime avec des mots simples.",
     deliverable: "Une fiche de lecture frametime et bottleneck.",
+    weeklyPlan: [
+      {
+        label: 'Lire architectures GPU et VRAM',
+        detail:
+          'Comprends ce que contient une carte graphique et pourquoi la VRAM limite les textures.',
+        minutes: 70,
+      },
+      {
+        label: 'Lire bottleneck et frametime',
+        detail:
+          'Distingue FPS moyens, 1 % low et saccades : trois mesures, trois diagnostics.',
+        minutes: 45,
+      },
+      {
+        label: 'Traiter le diagnostic « performances faibles »',
+        detail:
+          'Isoler CPU, GPU, RAM ou logiciel dans une courbe et justifier ton choix.',
+        minutes: 45,
+      },
+      {
+        label: 'Rédiger la fiche frametime',
+        detail: 'Deux copies d’écran annotées et une conclusion en trois phrases.',
+        minutes: 20,
+      },
+    ],
   },
   {
     week: 7,
@@ -149,6 +308,31 @@ export const SAV_MODULES: SAVModule[] = [
     clientSkill:
       "Annoncer un délai de montage réaliste et les risques de casse ou d'incompatibilité.",
     deliverable: "Une checklist de montage avec photos et points de contrôle.",
+    weeklyPlan: [
+      {
+        label: 'Lire montage complet et remplacement de composants',
+        detail:
+          'Suis l’ordre d’assemblage et note les gestes qui évitent l’électricité statique et la casse.',
+        minutes: 75,
+      },
+      {
+        label: 'Lire PCIe, lanes et bifurcation',
+        detail:
+          'Comprends pourquoi un slot M.2 peut désactiver un port SATA.',
+        minutes: 60,
+      },
+      {
+        label: 'Atelier : monter une machine',
+        detail:
+          'Monte le PC (ou à blanc) avec photos à chaque étape et note les pièges.',
+        minutes: 25,
+      },
+      {
+        label: 'Finaliser la checklist',
+        detail: 'Une case par étape : vérifié, à vérifier, refaire.',
+        minutes: 20,
+      },
+    ],
   },
   {
     week: 8,
@@ -164,6 +348,30 @@ export const SAV_MODULES: SAVModule[] = [
     clientSkill:
       "Rassurer un client dont le PC ne démarre plus et expliquer pourquoi on teste avant de remplacer.",
     deliverable: "Un arbre de décision « le PC ne démarre pas ».",
+    weeklyPlan: [
+      {
+        label: 'Lire BIOS/UEFI et codes POST',
+        detail:
+          'Retiens ce qui se passe entre le bouton et l’affichage, et comment lire les signaux.',
+        minutes: 40,
+      },
+      {
+        label: 'Traiter écran noir et PC mort',
+        detail:
+          'Isole la panne avec un build minimal : carte mère, CPU, une barrette, GPU.',
+        minutes: 50,
+      },
+      {
+        label: 'Passer l’examen assembleur',
+        detail: 'Fais-le en conditions réelles, sans rouvrir le cours pendant l’épreuve.',
+        minutes: 50,
+      },
+      {
+        label: 'Dessiner l’arbre de décision',
+        detail: 'Une question, un test, une conclusion par branche. Cinq étapes maximum.',
+        minutes: 30,
+      },
+    ],
   },
   {
     week: 9,
@@ -178,6 +386,31 @@ export const SAV_MODULES: SAVModule[] = [
     clientSkill:
       "Parler de perte de données sans dramatiser, et proposer une sauvegarde avant toute manipulation.",
     deliverable: "Une check-list mémoire et stockage avec tests ordonnés.",
+    weeklyPlan: [
+      {
+        label: 'Lire DDR4/DDR5 et NVMe/SATA',
+        detail:
+          'Comprends dual channel, XMP, lanes M.2 et ce qui change vraiment en usage réel.',
+        minutes: 70,
+      },
+      {
+        label: 'Lire pannes RAM et stockage',
+        detail:
+          'Reconnais une instabilité mémoire et un SSD absent avant de réinstaller Windows.',
+        minutes: 60,
+      },
+      {
+        label: 'Traiter les trois diagnostics',
+        detail:
+          'RAM instable, SSD non détecté, BSOD fréquent : un test à la fois, du moins intrusif au plus intrusif.',
+        minutes: 30,
+      },
+      {
+        label: 'Rédiger la check-list',
+        detail: 'Ordre des tests, critère de réussite, moment où l’on sauvegarde.',
+        minutes: 20,
+      },
+    ],
   },
   {
     week: 10,
@@ -192,6 +425,31 @@ export const SAV_MODULES: SAVModule[] = [
     clientSkill:
       "Refuser un overclock risqué et proposer une alternative qui protège la garantie.",
     deliverable: "Une fiche « alimentation et stabilité » avec calcul de marge.",
+    weeklyPlan: [
+      {
+        label: 'Lire VRM, phases et limites de puissance',
+        detail:
+          'Comprends pourquoi une carte mère d’entrée de gamme peut être le vrai coupable.',
+        minutes: 85,
+      },
+      {
+        label: 'Lire alimentation défaillante et overclocking',
+        detail:
+          'Distingue une alimentation insuffisante, un VRM faible, un OC instable et la RAM.',
+        minutes: 30,
+      },
+      {
+        label: 'Traiter le diagnostic redémarrages',
+        detail:
+          'Une coupure sans BSOD sous charge : classe tes hypothèses et propose deux tests.',
+        minutes: 40,
+      },
+      {
+        label: 'Calculer la marge d’alimentation',
+        detail: 'Puissance consommée, marge de sécurité, correction proposée au client.',
+        minutes: 25,
+      },
+    ],
   },
   {
     week: 11,
@@ -214,6 +472,31 @@ export const SAV_MODULES: SAVModule[] = [
     clientSkill:
       "Restituer une intervention avec des preuves, facturer sans surpromettre, expliquer la garantie.",
     deliverable: "Un rapport d'installation et de maintenance prêt à remettre au client.",
+    weeklyPlan: [
+      {
+        label: 'Lire installation Windows, BSOD et pilotes',
+        detail:
+          'Installe proprement : support, pilotes, mises à jour, et les erreurs qui cassent tout.',
+        minutes: 100,
+      },
+      {
+        label: 'Lire entretien et performance',
+        detail:
+          'Windows lent, malwares, maintenance préventive : ce qu’on vérifie en dix minutes.',
+        minutes: 30,
+      },
+      {
+        label: 'Traiter artefacts GPU et benchmarks',
+        detail:
+          'Diagnostique les artefacts, puis produis un benchmark avant/après reproductible.',
+        minutes: 30,
+      },
+      {
+        label: 'Rédiger le rapport d’intervention',
+        detail: 'Ce qui a été fait, mesures, résultat, garantie et conseils au client.',
+        minutes: 20,
+      },
+    ],
   },
   {
     week: 12,
@@ -239,6 +522,30 @@ export const SAV_MODULES: SAVModule[] = [
     clientSkill:
       "Gérer un client pressé ou mécontent, annoncer une mauvaise nouvelle et clôturer l'intervention.",
     deliverable: "Trois fiches d'intervention complètes + résultat de l'examen technicien.",
+    weeklyPlan: [
+      {
+        label: 'Lire méthode, accueil et gestion client mécontent',
+        detail:
+          'Les trois derniers cours : méthode de diagnostic, fiche d’intervention, explication d’une panne difficile.',
+        minutes: 45,
+      },
+      {
+        label: 'Traiter les trois études de cas',
+        detail:
+          'Diagnostic ordonné, cinq tests maximum, cause racine, solution et explication client.',
+        minutes: 80,
+      },
+      {
+        label: 'Passer l’examen technicien',
+        detail: 'L’épreuve finale du parcours : mobilise tout ce que tu as appris.',
+        minutes: 30,
+      },
+      {
+        label: 'Finaliser les trois fiches d’intervention',
+        detail: 'Une fiche propre par cas, prête à être montrée à un employeur.',
+        minutes: 25,
+      },
+    ],
   },
 ];
 
@@ -335,7 +642,7 @@ export const PARCOURS_TECHNICIEN_SAV = {
   tagline:
     "De la panne à la restitution client : matériel, montage, diagnostic, intervention et relation client.",
   durationWeeks: 12,
-  weeklyHours: 4,
+  weeklyHours: 3,
   modules: SAV_MODULES,
 } as const;
 
@@ -363,4 +670,16 @@ export function coursesForModule(module: SAVModule): Course[] {
   return module.courseSlugs
     .map((slug) => COURSE_BY_SLUG.get(slug))
     .filter((course): course is Course => Boolean(course));
+}
+
+/** Total de travail guidé de la semaine, en minutes. */
+export function weeklyPlanMinutes(module: SAVModule): number {
+  return module.weeklyPlan.reduce((total, step) => total + step.minutes, 0);
+}
+
+/** Durée lisible pour l'affichage : « 2 h 30 », « 3 h ». */
+export function formatMinutes(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest === 0 ? `${hours} h` : `${hours} h ${String(rest).padStart(2, '0')}`;
 }

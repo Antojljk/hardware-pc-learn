@@ -1,10 +1,14 @@
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { formatEuros, getParcoursOfferSafe } from '@/lib/parcours-offer';
+import {
+  FREE_PREVIEW_COUNT,
+  SAV_COURSE_COUNT,
+} from '@/content/parcours-technicien-sav';
 
 const FEATURES = [
-  '12 modules sur 12 semaines (~4 h/semaine)',
-  'Les 47 cours réorganisés autour du métier SAV',
+  '12 modules sur 12 semaines (2 à 3 h/semaine)',
+  `Les ${SAV_COURSE_COUNT} cours réorganisés autour du métier SAV`,
   'Quiz, examens blancs et diagnostics guidés',
   '3 études de cas SAV concrètes',
   'Mode technicien et mode client',
@@ -18,7 +22,6 @@ export async function PricingCTA() {
   const offer = await getParcoursOfferSafe();
   const priceLabel = formatEuros(offer.amount);
   const standardLabel = formatEuros(offer.standardAmount);
-  const placeWord = offer.remaining > 1 ? 'places' : 'place';
 
   return (
     <section data-l-section="pricing-cta" aria-labelledby="l-pricing-cta-title">
@@ -33,19 +36,19 @@ export async function PricingCTA() {
               Pas d&apos;abonnement, pas de formules à comparer : tu réserves le
               parcours complet, une fois, et tu le gardes.{' '}
               {offer.earlyBird
-                ? `Early bird : ${priceLabel} pour les ${offer.limit} premières places, puis ${standardLabel}.`
+                ? `Les ${offer.limit} premiers paient ${priceLabel} au lieu de ${standardLabel}.`
                 : `Tarif actuel : ${priceLabel}, paiement unique.`}
             </p>
           </header>
 
-          {/* Offre unique — parcours Technicien SAV, early bird */}
+          {/* Offre unique — parcours Technicien SAV, tarif de lancement */}
           <div className="l-pricing-cta-lifetime">
             <div className="l-pricing-cta-lifetime-text">
               <span className="l-pricing-cta-lifetime-eyebrow">
                 <span className="l-pricing-cta-lifetime-eyebrow-dot" aria-hidden="true" />
                 {offer.earlyBird
-                  ? `Early bird — ${offer.remaining} ${placeWord} restante${offer.remaining > 1 ? 's' : ''}`
-                  : 'Tarif normal — places ouvertes'}
+                  ? 'Tarif de lancement'
+                  : 'Tarif normal'}
               </span>
               <h3 className="l-pricing-cta-lifetime-title">
                 Devenir technicien SAV <em>en 12 semaines</em>.
@@ -53,8 +56,8 @@ export async function PricingCTA() {
               <p className="l-pricing-cta-lifetime-desc">
                 Un parcours guidé de la panne à la restitution client :
                 matériel, montage, diagnostic, intervention et relation client.
-                Les 47 cours réorganisés en 12 modules, avec quiz, examens
-                blancs et études de cas SAV.
+                Les {SAV_COURSE_COUNT} cours réorganisés en 12 modules, avec
+                quiz, examens blancs et études de cas SAV.
               </p>
               <ul className="l-pricing-cta-lifetime-features">
                 {FEATURES.map((f) => (
@@ -77,10 +80,12 @@ export async function PricingCTA() {
                 href="/parcours-technicien-sav#tarif"
                 className="l-pricing-cta-lifetime-btn"
               >
-                Réserver ma place — {priceLabel}
+                Acheter le parcours — {priceLabel}
               </Link>
               <p className="l-pricing-cta-lifetime-guarantee">
-                <Link href="/cours">8 leçons offertes pour commencer</Link>
+                <Link href="/cours">
+                  {FREE_PREVIEW_COUNT} leçons offertes pour commencer
+                </Link>
               </p>
             </div>
           </div>

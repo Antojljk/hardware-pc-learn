@@ -4,6 +4,7 @@ import { MobileNav } from '@/components/shell/MobileNav';
 import { SessionProvider } from '@/components/shell/SessionProvider';
 import type { ResumeInfo } from '@/components/shell/navigation';
 import { getCurrentUser } from '@/lib/auth';
+import { canAccess } from '@/lib/plans';
 import { prisma } from '@/lib/prisma';
 import { COURSES } from '@/content/courses';
 import {
@@ -57,15 +58,22 @@ async function loadResume(userId: string): Promise<ResumeInfo | null> {
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
+  const hasFullAccess = canAccess(user?.plan, 'courses_full', user?.id);
 
-  // Le groupe (app) est ouvert : chacun peut voir les leçons offertes.
-  // Les parties payantes sont verrouillées page par page avec `canAccess`
-  // et le composant <LockedState /> — pas de redirection globale, sinon le
-  // visiteur ne peut même pas goûter aux 8 leçons gratuites.
+  // Deux niveaux d'accès :
+  //  - (app) reste ouvert : tableau de bord, cours de base (8 leçons offertes),
+  //    page de tarif et gestion du compte ;
+  //  - (app)/(locked) n'est visible qu'après l'achat : le layout du groupe
+  //    affiche un mur d'achat à la place des autres onglets.
+  // Ce booléen sert uniquement à afficher un cadenas dans les menus.
   const resume = user ? await loadResume(user.id) : null;
 
   return (
-    <SessionProvider username={user?.username ?? null} userId={user?.id ?? null}>
+    <SessionProvider
+      username={user?.username ?? null}
+      userId={user?.id ?? null}
+      hasFullAccess={hasFullAccess}
+    >
       <div className="min-h-screen flex bg-bg text-text">
         <Sidebar resume={resume} />
         <div className="flex-1 flex flex-col min-w-0 lg:ml-64">

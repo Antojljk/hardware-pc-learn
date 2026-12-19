@@ -29,6 +29,8 @@ import {
   SAV_CASES,
   SAV_COURSE_COUNT,
   SAV_MODULES,
+  formatMinutes,
+  weeklyPlanMinutes,
 } from '@/content/parcours-technicien-sav';
 import { SCENARIOS } from '@/content/diagnostics';
 import '@/components/landing/landing.css';
@@ -48,8 +50,7 @@ const LEVEL_LABELS: Record<string, string> = {
 
 export const metadata: Metadata = {
   title: 'Devenir technicien SAV en 12 semaines',
-  description:
-    'Un parcours métier de 12 semaines pour apprendre à diagnostiquer, réparer et expliquer une panne PC — 47 cours organisés, 10 diagnostics interactifs, 3 examens blancs et 3 études de cas.',
+  description: `Un parcours métier de 12 semaines pour apprendre à diagnostiquer, réparer et expliquer une panne PC — ${SAV_COURSE_COUNT} cours organisés, 10 diagnostics interactifs, 3 examens blancs et 3 études de cas.`,
   alternates: {
     canonical: `${SITE_URL}/parcours-technicien-sav`,
   },
@@ -97,15 +98,11 @@ function PricePanel({
   ariaLabel?: string;
   children: ReactNode;
 }) {
-  const placeWord = offer.remaining > 1 ? 'places' : 'place';
-
   return (
     <aside className="pv-price-card" aria-label={ariaLabel ?? 'Tarif du parcours'}>
       <span className="pv-price-badge">
         <Sparkles className="pv-icon" aria-hidden="true" />{' '}
-        {offer.earlyBird
-          ? `Early bird · ${offer.remaining} ${placeWord}`
-          : 'Inscriptions ouvertes'}
+        {offer.earlyBird ? 'Tarif de lancement' : 'Tarif normal'}
       </span>
       <h2 className="pv-price-title">Le parcours complet</h2>
       <div className="pv-price-amount">
@@ -121,15 +118,17 @@ function PricePanel({
       </p>
       <ul className="pv-price-list">{children}</ul>
       <BuyButton className="l-m-btn pv-price-cta">
-        Réserver ma place — {formatEuros(offer.amount)}
+        Acheter le parcours — {formatEuros(offer.amount)}
         <ArrowRight className="pv-icon" aria-hidden="true" />
       </BuyButton>
       <p className="pv-price-note">
         {offer.earlyBird
-          ? `Il reste ${offer.remaining} ${placeWord} à ${formatEuros(
+          ? `Les 10 premiers paient ${formatEuros(
               offer.earlyAmount,
-            )}, ensuite le tarif passe à ${formatEuros(offer.standardAmount)}. Paiement sécurisé via Stripe (une seule fois), géré par un adulte responsable du compte.`
-          : `L'early bird est terminé : le parcours est vendu à son tarif normal. Paiement sécurisé via Stripe (une seule fois), géré par un adulte responsable du compte.`}
+            )} au lieu de ${formatEuros(
+              offer.standardAmount,
+            )}. Paiement sécurisé via Stripe (une seule fois), géré par un adulte responsable du compte.`
+          : `Paiement sécurisé via Stripe (une seule fois), géré par un adulte responsable du compte.`}
       </p>
     </aside>
   );
@@ -165,7 +164,7 @@ export default async function PreventeTechnicienSavPage() {
               </a>
             </nav>
             <a href="#tarif" className="l-m-btn pv-btn-sm">
-              Réserver ma place
+              Acheter le parcours
               <ArrowRight className="pv-icon" aria-hidden="true" />
             </a>
           </div>
@@ -184,14 +183,15 @@ export default async function PreventeTechnicienSavPage() {
               <p className="pv-hero-lede">
                 De la panne à la restitution client : matériel, montage,
                 diagnostic, intervention et relation client. Un seul programme
-                structuré, construit à partir de 47 cours déjà en ligne.
+                structuré, construit à partir de {SAV_COURSE_COUNT} cours déjà en
+                ligne.
               </p>
 
               <div className="pv-badges">
                 <span className="pv-chip">
                   <Clock3 className="pv-icon" aria-hidden="true" /> 12 semaines
                 </span>
-                <span className="pv-chip">4 h / semaine</span>
+                <span className="pv-chip">2 à 3 h / semaine</span>
                 <span className="pv-chip">
                   <BookOpen className="pv-icon" aria-hidden="true" />{' '}
                   {SAV_COURSE_COUNT} cours organisés
@@ -204,7 +204,7 @@ export default async function PreventeTechnicienSavPage() {
 
               <div className="pv-cta-row">
                 <BuyButton className="l-m-btn">
-                  Réserver ma place — {priceLabel}
+                  Acheter le parcours — {priceLabel}
                   <ArrowRight className="pv-icon" aria-hidden="true" />
                 </BuyButton>
                 <a href="#programme" className="l-m-btn l-m-btn-outline">
@@ -317,9 +317,10 @@ export default async function PreventeTechnicienSavPage() {
                   <div className="pv-week-top">
                     <span className="pv-week-label">Semaine {module.week}</span>
                     <span className="pv-week-meta">
+                      {formatMinutes(weeklyPlanMinutes(module))}
                       {module.courseSlugs.length > 0
-                        ? `${module.courseSlugs.length} cours`
-                        : 'Capstone'}
+                        ? ` · ${module.courseSlugs.length} cours`
+                        : ' · Capstone'}
                     </span>
                   </div>
                   <h3>{module.title}</h3>
@@ -366,7 +367,7 @@ export default async function PreventeTechnicienSavPage() {
                   </li>
                   <li>
                     <CheckCircle2 className="pv-icon" aria-hidden="true" />
-                    Tu peux consacrer environ 4 heures par semaine pendant 12
+                    Tu peux consacrer 2 à 3 heures par semaine pendant 12
                     semaines.
                   </li>
                   <li>
@@ -501,16 +502,14 @@ export default async function PreventeTechnicienSavPage() {
                 Pas de palier, pas d&apos;abonnement, pas de contenu caché
                 derrière une formule supérieure.{' '}
                 {offer.earlyBird
-                  ? `Le parcours complet coûte ${formatEuros(
-                      offer.standardAmount,
-                    )}, avec ${offer.remaining} ${
-                      offer.remaining > 1 ? 'places' : 'place'
-                    } early bird à ${formatEuros(
+                  ? `Les 10 premiers paient ${formatEuros(
                       offer.earlyAmount,
-                    )} pour la première promotion.`
+                    )} au lieu de ${formatEuros(
+                      offer.standardAmount,
+                    )}. La page affiche toujours le prix réel du moment.`
                   : `Le parcours complet coûte ${formatEuros(
                       offer.standardAmount,
-                    )}. Les places early bird sont toutes vendues : le tarif early bird est terminé.`}
+                    )}. Les 10 premiers ont déjà bénéficié du tarif de lancement.`}
               </p>
             </div>
 
@@ -610,9 +609,9 @@ export default async function PreventeTechnicienSavPage() {
                   <span>Combien de temps faut-il prévoir ?</span>
                 </summary>
                 <p>
-                  Environ 4 heures par semaine pendant 12 semaines, soit une
-                  cinquantaine d&apos;heures au total. Tu peux avancer plus vite
-                  ou plus lentement : le contenu reste accessible.
+                  Environ 2 à 3 heures par semaine pendant 12 semaines, soit
+                  entre 25 et 35 heures au total. Tu peux avancer plus vite ou
+                  plus lentement : le contenu reste accessible.
                 </p>
               </details>
               <details>
@@ -641,7 +640,7 @@ export default async function PreventeTechnicienSavPage() {
                   <span>Comment se passe le paiement ?</span>
                 </summary>
                 <p>
-                  Tu cliques sur « Réserver ma place », tu crées ton compte ou
+                  Tu cliques sur « Acheter le parcours », tu crées ton compte ou
                   tu te connectes, puis tu paies par carte sur la page sécurisée
                   Stripe. Le paiement est unique : aucun abonnement, aucune
                   reconduction. Ton accès s&apos;active immédiatement.
@@ -649,15 +648,15 @@ export default async function PreventeTechnicienSavPage() {
               </details>
               <details>
                 <summary>
-                  <span>
-                    Que se passe-t-il une fois les 10 places vendues ?
-                  </span>
+                  <span>Pourquoi 49 € au début et 99 € ensuite ?</span>
                 </summary>
                 <p>
-                  Le tarif early bird s&apos;arrête automatiquement et le
-                  parcours passe au prix normal, {formatEuros(offer.standardAmount)}.
-                  La page affiche toujours le prix réel : ce que tu vois est ce
-                  que tu paies.
+                  Les 10 premiers acheteurs paient {formatEuros(offer.earlyAmount)} au
+                  lieu de {formatEuros(offer.standardAmount)}. Après les 10
+                  premières ventes, le parcours passe automatiquement au tarif
+                  normal, {formatEuros(offer.standardAmount)}. La page affiche
+                  toujours le prix réel du moment : ce que tu vois est ce que tu
+                  paies.
                 </p>
               </details>
               <details>

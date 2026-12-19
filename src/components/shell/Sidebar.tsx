@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, ChevronDown, GraduationCap, PcCase } from 'lucide-react';
+import { ArrowRight, ChevronDown, GraduationCap, Lock, PcCase } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAdminUser } from '@/lib/admin';
 import { useSession } from './SessionProvider';
 import {
   ACCOUNT_SECTION,
   ADMIN_ITEM,
+  LOCKED_HREFS,
   NAV_SECTIONS,
   isNavItemActive,
   type NavIcon,
@@ -22,7 +23,7 @@ const STORAGE_KEY = 'hwl:sidebar:sections';
 
 export function Sidebar({ resume }: { resume?: ResumeInfo | null }) {
   const path = usePathname();
-  const { userId } = useSession();
+  const { userId, hasFullAccess } = useSession();
 
   const accountItems: NavItem[] = [
     ...ACCOUNT_SECTION.items,
@@ -146,6 +147,7 @@ export function Sidebar({ resume }: { resume?: ResumeInfo | null }) {
             key={section.id}
             section={section}
             path={path}
+            locked={!hasFullAccess}
             open={Boolean(openSections[section.id])}
             onToggle={() => toggleSection(section.id)}
           />
@@ -156,6 +158,7 @@ export function Sidebar({ resume }: { resume?: ResumeInfo | null }) {
         <NavGroup
           section={{ ...ACCOUNT_SECTION, items: accountItems }}
           path={path}
+          locked={!hasFullAccess}
           open={Boolean(openSections[ACCOUNT_SECTION.id])}
           onToggle={() => toggleSection(ACCOUNT_SECTION.id)}
         />
@@ -165,7 +168,7 @@ export function Sidebar({ resume }: { resume?: ResumeInfo | null }) {
       <div className="px-4 py-3 flex items-center gap-2 border-t border-border-soft">
         <GraduationCap className="w-4 h-4 text-accent" />
         <span className="text-xs font-medium text-faint">
-          Parcours certifiant · 12 semaines
+          Formation technicien SAV · 12 semaines
         </span>
       </div>
     </aside>
@@ -175,11 +178,14 @@ export function Sidebar({ resume }: { resume?: ResumeInfo | null }) {
 function NavGroup({
   section,
   path,
+  locked,
   open,
   onToggle,
 }: {
   section: NavSection;
   path: string;
+  /** L'élève n'a pas encore acheté : les onglets réservés portent un cadenas. */
+  locked: boolean;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -226,6 +232,7 @@ function NavGroup({
           <ul className="ml-[23px] mt-1 space-y-0.5 border-l border-border-soft pl-2.5 pb-1">
             {section.items.map((item) => {
               const active = isNavItemActive(path, item.href);
+              const itemLocked = locked && LOCKED_HREFS.has(item.href);
               return (
                 <li key={item.href}>
                   <Link
@@ -251,7 +258,13 @@ function NavGroup({
                         active ? 'text-accent' : 'text-faint',
                       )}
                     />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate flex-1">{item.label}</span>
+                    {itemLocked && (
+                      <Lock
+                        className="h-3 w-3 shrink-0 text-faint"
+                        aria-label="Réservé au parcours payant"
+                      />
+                    )}
                   </Link>
                 </li>
               );

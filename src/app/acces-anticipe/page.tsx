@@ -17,7 +17,6 @@ export default async function EarlyAccessPage() {
   const user = await getCurrentUser();
   const offer = await getParcoursOfferSafe();
   const priceLabel = formatEuros(offer.amount);
-  const placeWord = offer.remaining > 1 ? 'places' : 'place';
 
   return (
     <div className="min-h-screen bg-bg text-text flex flex-col">
@@ -79,15 +78,14 @@ export default async function EarlyAccessPage() {
 
           {offer.earlyBird ? (
             <p className="text-xs text-muted anim-rise anim-rise-1">
-              Early bird : il reste {offer.remaining} {placeWord} à{' '}
-              {formatEuros(offer.earlyAmount)}, ensuite le tarif passe à{' '}
+              Les 10 premiers paient {formatEuros(offer.earlyAmount)} au lieu de{' '}
               {formatEuros(offer.standardAmount)}.
             </p>
           ) : null}
 
           <div className="flex flex-col sm:flex-row gap-2.5 anim-rise anim-rise-2">
             <Link href="/parcours-technicien-sav#tarif" className="btn-primary">
-              Réserver ma place — {priceLabel}
+              Acheter le parcours — {priceLabel}
               <ArrowRight className="w-4 h-4" />
             </Link>
             {user ? (

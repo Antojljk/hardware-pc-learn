@@ -11,6 +11,8 @@ import {
   Gift,
   Layers,
   Lock,
+  MessagesSquare,
+  Wrench,
 } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
@@ -22,6 +24,8 @@ import {
   SAV_COURSE_COUNT,
   SAV_COURSE_SLUGS,
   coursesForModule,
+  formatMinutes,
+  weeklyPlanMinutes,
 } from '@/content/parcours-technicien-sav';
 
 export const metadata: Metadata = {
@@ -90,7 +94,7 @@ export default async function CoursesPage() {
               exemples concrets et erreurs fréquentes.
             </p>
             <Link
-              href="/parcours/technicien-sav"
+              href="/parcours-technicien-sav"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline underline-offset-4"
             >
               Voir le programme détaillé <ArrowRight className="w-3.5 h-3.5" />
@@ -195,6 +199,37 @@ export default async function CoursesPage() {
             </h2>
             <p className="text-sm text-muted mt-1 max-w-3xl">{module.objective}</p>
 
+            {/* Plan de la semaine : 4 étapes guidées, 2 h 30 à 3 h au total. */}
+            <div className="mt-4 rounded-xl border border-border bg-bg-soft/50 p-3.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
+                  Plan de la semaine
+                </span>
+                <span className="badge-muted tabular-nums inline-flex items-center gap-1">
+                  <Clock className="w-3 h-3" />{' '}
+                  {formatMinutes(weeklyPlanMinutes(module))}
+                </span>
+              </div>
+              <ol className="mt-2.5 space-y-2">
+                {module.weeklyPlan.map((step, stepIndex) => (
+                  <li key={step.label} className="flex items-start gap-2.5">
+                    <span className="mt-0.5 w-5 h-5 shrink-0 rounded-md border border-border bg-surface grid place-items-center text-[10px] font-semibold tabular-nums text-faint">
+                      {stepIndex + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium text-text">
+                        {step.label}
+                        <span className="ml-1.5 text-xs font-normal tabular-nums text-faint">
+                          · {step.minutes} min
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted mt-0.5 leading-relaxed">{step.detail}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
             {courses.length > 0 ? (
               <>
                 <div className="mt-4 h-1 rounded-full bg-bg-soft overflow-hidden max-w-md">
@@ -257,6 +292,24 @@ export default async function CoursesPage() {
                     );
                   })}
                 </ul>
+
+                <div className="mt-4 grid sm:grid-cols-3 gap-2.5">
+                  <WeekCallout
+                    icon={<Wrench className="w-3.5 h-3.5" />}
+                    label="Atelier pratique"
+                    text={module.practice}
+                  />
+                  <WeekCallout
+                    icon={<MessagesSquare className="w-3.5 h-3.5" />}
+                    label="Relation client"
+                    text={module.clientSkill}
+                  />
+                  <WeekCallout
+                    icon={<FileCheck2 className="w-3.5 h-3.5" />}
+                    label="Livrable"
+                    text={module.deliverable}
+                  />
+                </div>
               </>
             ) : (
               <p className="text-sm text-muted mt-4">
@@ -291,6 +344,26 @@ function KpiTile({
       <div className="mt-1.5 font-display text-xl sm:text-2xl font-semibold tabular-nums text-text">
         {value}
       </div>
+    </div>
+  );
+}
+
+function WeekCallout({
+  icon,
+  label,
+  text,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  text: string;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-surface p-3">
+      <div className="flex items-center gap-1.5 text-xs font-medium text-faint">
+        {icon}
+        <span>{label}</span>
+      </div>
+      <p className="mt-1 text-xs text-muted leading-relaxed">{text}</p>
     </div>
   );
 }

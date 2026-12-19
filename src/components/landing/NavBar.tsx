@@ -50,7 +50,7 @@ export function NavBar() {
             Se connecter
           </Link>
           <Link href="/parcours-technicien-sav#tarif" className="l-m-btn l-nav-cta">
-            Réserver ma place
+            Acheter le parcours
           </Link>
         </div>
 

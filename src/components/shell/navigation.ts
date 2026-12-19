@@ -119,8 +119,36 @@ export const ACCOUNT_SECTION: NavSection = {
 
 export const ADMIN_ITEM: NavItem = { href: '/admin', label: 'Admin', icon: Settings };
 
+/**
+ * Onglets réservés aux acheteurs du parcours. Tant que l'élève n'a pas payé,
+ * il n'a accès qu'aux cours de base (8 leçons offertes) ; tout le reste est
+ * verrouillé côté serveur par `src/app/(app)/(locked)/layout.tsx` et signalé
+ * ici par un cadenas dans les deux menus.
+ */
+export const LOCKED_HREFS: ReadonlySet<string> = new Set([
+  '/quiz',
+  '/examens',
+  '/entretiens',
+  '/diagnostic',
+  '/constructeur',
+  '/revisions',
+  '/tuteur',
+  '/mode-technicien',
+  '/mode-client',
+  '/progression',
+  '/glossaire',
+  '/base-connaissances',
+  '/benchmarks',
+  '/avis',
+  '/parcours/technicien-sav',
+]);
+
 export function isNavItemActive(pathname: string, href: string): boolean {
   if (href === '/dashboard') return pathname === '/dashboard';
-  if (href === '/parcours/technicien-sav') return pathname.startsWith('/parcours');
+  if (href === '/parcours/technicien-sav') {
+    // `/parcours/...` uniquement : la page d'achat `/parcours-technicien-sav`
+    // ne doit pas allumer cet onglet.
+    return pathname === '/parcours' || pathname.startsWith('/parcours/');
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
