@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import '@/components/landing/landing.css';
 
 export const metadata: Metadata = {
   title: 'Merci, ta place est réservée — Hardware PC Learn',
