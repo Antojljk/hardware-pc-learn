@@ -12,12 +12,13 @@ import {
   Layers,
   Lock,
   MessagesSquare,
-  Wrench,
 } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth';
 import { canAccess } from '@/lib/plans';
 import { EXAMS } from '@/content/quizzes';
+import { atelierForWeek } from '@/content/sav-ateliers';
+import { AtelierSemaine } from '@/components/parcours/AtelierSemaine';
 import {
   FREE_PREVIEW_COUNT,
   PARCOURS_TECHNICIEN_SAV,
@@ -170,6 +171,7 @@ export default async function CoursesPage() {
         const exam = module.examSlug
           ? EXAMS.find((item) => item.slug === module.examSlug)
           : undefined;
+        const atelier = atelierForWeek(module.week);
 
         return (
           <section
@@ -229,6 +231,8 @@ export default async function CoursesPage() {
                 ))}
               </ol>
             </div>
+
+            {atelier && <AtelierSemaine atelier={atelier} />}
 
             {courses.length > 0 ? (
               <>
@@ -293,12 +297,7 @@ export default async function CoursesPage() {
                   })}
                 </ul>
 
-                <div className="mt-4 grid sm:grid-cols-3 gap-2.5">
-                  <WeekCallout
-                    icon={<Wrench className="w-3.5 h-3.5" />}
-                    label="Atelier pratique"
-                    text={module.practice}
-                  />
+                <div className="mt-4 grid sm:grid-cols-2 gap-2.5">
                   <WeekCallout
                     icon={<MessagesSquare className="w-3.5 h-3.5" />}
                     label="Relation client"

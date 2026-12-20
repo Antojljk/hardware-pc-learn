@@ -25,6 +25,8 @@ import {
   formatMinutes,
   weeklyPlanMinutes,
 } from '@/content/parcours-technicien-sav';
+import { atelierForWeek } from '@/content/sav-ateliers';
+import { AtelierSemaine } from '@/components/parcours/AtelierSemaine';
 
 const LEVEL_LABELS: Record<string, string> = {
   intermediaire: 'Intermédiaire',
@@ -135,6 +137,7 @@ export default async function ParcoursTechnicienSavPage() {
             completedSlugs.has(slug),
           ).length;
           const exam = moduleExam(module.examSlug);
+          const atelier = atelierForWeek(module.week);
           const diagnostics = module.diagnosticSlugs
             .map((slug) => SCENARIOS.find((scenario) => scenario.slug === slug))
             .filter((scenario): scenario is (typeof SCENARIOS)[number] => Boolean(scenario));
@@ -217,6 +220,8 @@ export default async function ParcoursTechnicienSavPage() {
                   <p className="text-xs text-muted mt-1.5 leading-relaxed">{module.deliverable}</p>
                 </div>
               </div>
+
+              {atelier && <AtelierSemaine atelier={atelier} />}
 
               {(diagnostics.length > 0 || exam) && (
                 <div className="flex flex-wrap gap-2 mt-4">
