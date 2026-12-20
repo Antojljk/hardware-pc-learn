@@ -18,7 +18,7 @@ import {
 } from './navigation';
 
 /** Onglets visibles directement dans la barre du bas. */
-const PRIMARY_HREFS = ['/dashboard', '/parcours/technicien-sav', '/cours', '/diagnostic'];
+const PRIMARY_HREFS = ['/cours', '/quiz', '/examens', '/diagnostic'];
 
 export function MobileNav({ resume }: { resume?: ResumeInfo | null }) {
   const path = usePathname();
@@ -45,7 +45,16 @@ export function MobileNav({ resume }: { resume?: ResumeInfo | null }) {
     ...(isAdminUser(userId) ? [ADMIN_ITEM] : []),
   ];
 
-  const secondarySections = NAV_SECTIONS.filter((section) => section.id !== 'espace');
+  // Le panneau « Plus » ne répète pas les onglets déjà présents dans la barre
+  // du bas : il ne reste que le complément du menu, donc bien moins long.
+  const secondarySections = useMemo(
+    () =>
+      NAV_SECTIONS.map((section) => ({
+        ...section,
+        items: section.items.filter((item) => !PRIMARY_HREFS.includes(item.href)),
+      })).filter((section) => section.items.length > 0),
+    [],
+  );
   const onPrimaryRoute = primaryItems.some((item) => isNavItemActive(path, item.href));
   const plusActive = open || !onPrimaryRoute;
 

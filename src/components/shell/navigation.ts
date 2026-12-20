@@ -16,8 +16,6 @@ import {
   FlaskConical,
   GraduationCap,
   Hammer,
-  Home,
-  LayoutDashboard,
   Library,
   MessageSquareQuote,
   PcCase,
@@ -58,16 +56,10 @@ export type ResumeInfo = {
   percent: number;
 };
 
+// Menu volontairement court : trois groupes seulement. Après l'achat, on
+// arrive directement sur /cours ; le tableau de bord reste accessible par son
+// adresse mais n'encombre plus le menu.
 export const NAV_SECTIONS: NavSection[] = [
-  {
-    id: 'espace',
-    label: 'Mon espace',
-    icon: Home,
-    items: [
-      { href: '/dashboard', label: 'Tableau de bord', shortLabel: 'Accueil', icon: LayoutDashboard },
-      { href: '/parcours/technicien-sav', label: 'Mon parcours', shortLabel: 'Parcours', icon: Compass },
-    ],
-  },
   {
     id: 'formation',
     label: 'Formation',
@@ -111,6 +103,7 @@ export const ACCOUNT_SECTION: NavSection = {
   label: 'Compte',
   icon: User,
   items: [
+    { href: '/parcours/technicien-sav', label: 'Mon parcours', icon: Compass },
     { href: '/parcours-technicien-sav', label: 'Tarif & accès', icon: Tag },
     { href: '/profil', label: 'Profil', icon: User },
     { href: '/parametres', label: 'Paramètres', icon: Settings },

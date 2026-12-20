@@ -76,10 +76,10 @@ export default async function ParcoursTechnicienSavPage() {
     <div className="space-y-6">
       <section className="module-hero">
         <Link
-          href="/dashboard"
+          href="/cours"
           className="inline-flex items-center gap-1 text-xs text-muted hover:text-text transition-colors"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Tableau de bord
+          <ArrowLeft className="w-3.5 h-3.5" /> Mes cours
         </Link>
 
         <div className="module-eyebrow mt-4">

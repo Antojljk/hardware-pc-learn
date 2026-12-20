@@ -85,7 +85,7 @@ export function Sidebar({ resume }: { resume?: ResumeInfo | null }) {
     <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-surface border-r border-border">
       {/* Brand */}
       <Link
-        href="/dashboard"
+        href="/cours"
         className="h-[68px] px-5 flex items-center gap-3 flex-shrink-0 border-b border-border-soft"
       >
         <div className="w-9 h-9 rounded-xl flex-shrink-0 grid place-items-center bg-gradient-to-br from-accent to-accent-soft">

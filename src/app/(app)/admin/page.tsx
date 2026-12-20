@@ -99,7 +99,7 @@ export default async function AdminPage() {
   try {
     await requireAdmin();
   } catch {
-    redirect('/dashboard');
+    redirect('/cours');
   }
 
   return <AdminDashboardClient initialData={await getAdminStats()} />;

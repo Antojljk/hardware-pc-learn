@@ -21,8 +21,10 @@ export function AuthForm() {
   const [code, setCode] = useState('');
   const [info, setInfo] = useState<string | null>(null);
 
-  function goToDashboard() {
-    router.push('/dashboard');
+  // Après connexion, on arrive directement sur les cours (et non plus sur le
+  // tableau de bord) : le parcours est la page principale du site.
+  function goToCourses() {
+    router.push('/cours');
     router.refresh();
   }
 
@@ -57,7 +59,7 @@ export function AuthForm() {
         return;
       }
 
-      goToDashboard();
+      goToCourses();
     } catch { setError('Erreur réseau'); }
     finally { setLoading(false); }
   }
@@ -75,7 +77,7 @@ export function AuthForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data.error ?? 'Code invalide.'); return; }
-      goToDashboard();
+      goToCourses();
     } catch { setError('Erreur réseau'); }
     finally { setLoading(false); }
   }
@@ -99,7 +101,7 @@ export function AuthForm() {
     try {
       const res = await fetch('/api/auth?action=guest', { method: 'POST' });
       if (!res.ok) { setError('Impossible de créer la session invité'); return; }
-      goToDashboard();
+      goToCourses();
     } finally { setLoading(false); }
   }
 
