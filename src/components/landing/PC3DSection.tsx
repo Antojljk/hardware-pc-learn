@@ -1,9 +1,11 @@
 'use client';
-import { useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import Image from 'next/image';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 // ─── Shared: Spinning Fan ────────────────────────────────────────────────────
 
@@ -281,85 +283,55 @@ function GPUModel() {
   );
 }
 
-// ─── RAM — Corsair Dominator Platinum RGB ───────────────────────────────────
+// ─── RAM — Corsair Vengeance RGB Pro (kit 2 barrettes, GLB modeles-3d/) ──────
+
+// Fichier exporté par modeles-3d/build.mjs, copié dans public/modeles-3d/.
+const RAM_GLB_URL = '/modeles-3d/ram-corsair-vengeance-rgb.glb';
+// Le .glb est à l'échelle réelle (1 unité = 1 m) : ~0,133 m de long.
+const RAM_SCALE = 34;
+
+/** Studio de la carte RAM : reflets métal du dissipateur + caméra vers le centre. */
+function RamStage() {
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
+  useEffect(() => {
+    camera.lookAt(0, 0, 0);
+  }, [camera]);
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = env;
+    scene.environmentIntensity = 1;
+    pmrem.dispose();
+    return () => {
+      scene.environment = null;
+      scene.environmentIntensity = 1;
+      env.dispose();
+    };
+  }, [gl, scene]);
+  return null;
+}
 
 function RAMModel() {
   const ref = useRef<THREE.Group>(null!);
   useFrame(({ clock }) => { ref.current.rotation.y = clock.elapsedTime * 0.48; });
 
-  const chipPositions: [number, number][] = [
-    [-0.78, 0.18], [-0.5, 0.18], [-0.22, 0.18], [0.06, 0.18], [0.34, 0.18], [0.62, 0.18],
-  ];
+  const { scene } = useLoader(GLTFLoader, RAM_GLB_URL);
+  const { kit, center } = useMemo(() => {
+    const cloned = scene.clone(true);
+    const box = new THREE.Box3().setFromObject(cloned);
+    return { kit: cloned, center: box.getCenter(new THREE.Vector3()) };
+  }, [scene]);
 
   return (
     <group ref={ref}>
-      {/* PCB stick */}
-      <mesh>
-        <boxGeometry args={[0.14, 2.55, 0.98]} />
-        <meshStandardMaterial color="#0a0a1a" metalness={0.3} roughness={0.7} />
-      </mesh>
-
-      {/* Gold edge connector (bottom) */}
-      <mesh position={[0, -1.24, 0]}>
-        <boxGeometry args={[0.155, 0.13, 0.9]} />
-        <meshStandardMaterial color="#c09010" metalness={0.96} roughness={0.03} />
-      </mesh>
-      {/* Notch in connector */}
-      <mesh position={[0, -1.22, 0.38]}>
-        <boxGeometry args={[0.16, 0.14, 0.07]} />
-        <meshStandardMaterial color="#0a0a1a" metalness={0.3} roughness={0.7} />
-      </mesh>
-
-      {/* Memory chips — one side */}
-      {chipPositions.map(([y, z], i) => (
-        <mesh key={i} position={[0.09, y, z]}>
-          <boxGeometry args={[0.04, 0.32, 0.3]} />
-          <meshStandardMaterial color="#141428" metalness={0.6} roughness={0.4} />
-        </mesh>
-      ))}
-      {/* Other side (offset) */}
-      {chipPositions.map(([y, z], i) => (
-        <mesh key={i} position={[-0.09, y - 0.15, z]}>
-          <boxGeometry args={[0.04, 0.32, 0.3]} />
-          <meshStandardMaterial color="#141428" metalness={0.6} roughness={0.4} />
-        </mesh>
-      ))}
-
-      {/* Heat spreader — left wing (Dominator black aluminum) */}
-      <mesh position={[0.22, 0.1, 0]}>
-        <boxGeometry args={[0.26, 2.28, 0.96]} />
-        <meshStandardMaterial color="#101018" metalness={0.92} roughness={0.07} />
-      </mesh>
-      {/* Right wing */}
-      <mesh position={[-0.22, 0.1, 0]}>
-        <boxGeometry args={[0.26, 2.28, 0.96]} />
-        <meshStandardMaterial color="#101018" metalness={0.92} roughness={0.07} />
-      </mesh>
-
-      {/* Dominator fin array — top (12 fins) */}
-      {Array.from({ length: 12 }, (_, i) => i * 0.07 - 0.385).map((z, i) => (
-        <mesh key={i} position={[0, 1.26, z]}>
-          <boxGeometry args={[0.5, 0.28, 0.018]} />
-          <meshStandardMaterial color="#181828" metalness={0.88} roughness={0.1} />
-        </mesh>
-      ))}
-
-      {/* RGB light bar top — full width */}
-      <mesh position={[0, 1.44, 0]}>
-        <boxGeometry args={[0.52, 0.1, 0.92]} />
-        <meshStandardMaterial color="#818CF8" emissive="#818CF8" emissiveIntensity={6} />
-      </mesh>
-      {/* Diffuser cap */}
-      <mesh position={[0, 1.42, 0]}>
-        <boxGeometry args={[0.56, 0.07, 0.96]} />
-        <meshStandardMaterial color="#c0ccff" emissive="#c0ccff" emissiveIntensity={1.5} transparent opacity={0.35} />
-      </mesh>
-
-      {/* Corsair logo accent line on spreader */}
-      <mesh position={[0.23, -0.1, 0]}>
-        <boxGeometry args={[0.005, 1.6, 0.9]} />
-        <meshStandardMaterial color="#6366F1" emissive="#6366F1" emissiveIntensity={1.5} />
-      </mesh>
+      <group scale={RAM_SCALE}>
+        {/* recentré : la rotation se fait autour du milieu du kit */}
+        <group position={[-center.x, -center.y, -center.z]}>
+          <primitive object={kit} />
+        </group>
+      </group>
     </group>
   );
 }
@@ -682,7 +654,7 @@ type ModelKey = 'cpu' | 'gpu' | 'ram' | 'ssd' | 'psu' | 'cooler';
 const CAM_CONFIG: Record<ModelKey, { pos: [number, number, number]; fov: number }> = {
   cpu:    { pos: [0.3, 1.4, 3.6],   fov: 46 },
   gpu:    { pos: [0.2, 0.9, 4.8],   fov: 50 },
-  ram:    { pos: [0.4, 0.3, 5.2],   fov: 44 },
+  ram:    { pos: [0.3, 0.8, 4.7],   fov: 44 },
   ssd:    { pos: [0.1, 0.9, 4.2],   fov: 46 },
   psu:    { pos: [0.5, 1.2, 4.4],   fov: 50 },
   cooler: { pos: [0.3, 0.5, 4.8],   fov: 52 },
@@ -704,7 +676,12 @@ function ComponentCanvas({ model, accent }: { model: ModelKey; accent: string })
       <pointLight position={[0, -2, 1]} intensity={0.4} color="#334" />
       {model === 'cpu'    && <CPUModel />}
       {model === 'gpu'    && <GPUModel />}
-      {model === 'ram'    && <RAMModel />}
+      {model === 'ram'    && (
+        <Suspense fallback={null}>
+          <RamStage />
+          <RAMModel />
+        </Suspense>
+      )}
       {model === 'ssd'    && <SSDModel />}
       {model === 'psu'    && <PSUModel />}
       {model === 'cooler' && <CoolerModel />}
@@ -814,9 +791,9 @@ export function PC3DSection() {
           {/* ASUS ROG GPU */}
           <Comp x={gpuX} y={gpuY} opacity={gpuO}
             label="Carte graphique" sub="GPU · ASUS ROG Strix" accent="#6366F1" model="gpu" />
-          {/* Corsair Dominator RAM */}
+          {/* Corsair Vengeance RGB RAM */}
           <Comp x={ramX} y={ramY} opacity={ramO}
-            label="Mémoire vive" sub="RAM · Corsair Dominator" accent="#818CF8" model="ram" />
+            label="Mémoire vive" sub="RAM · Corsair Vengeance RGB" accent="#818CF8" model="ram" />
           {/* Samsung 980 Pro */}
           <Comp x={ssdX} y={ssdY} opacity={ssdO}
             label="Stockage NVMe" sub="SSD · Samsung 980 Pro" accent="#10B981" model="ssd" />
