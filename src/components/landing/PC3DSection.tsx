@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import * as THREE from 'three';
@@ -331,11 +331,84 @@ function FlyingComp({ from, to, start, progress, ...rest }: FlyingCompProps) {
   return <Comp {...rest} x={x} y={y} scale={scale} opacity={opacity} />;
 }
 
+// ─── Disposition responsive de la scène ──────────────────────────────────────
+
+interface AssemblyLayout {
+  pcW: number; // largeur du canvas du boîtier (px)
+  cw: number; // largeur des cartes (px)
+  from: Record<PieceKey, [number, number]>; // point de départ des cartes
+  to: Record<PieceKey, [number, number]>; // point d'absorption dans le boîtier
+}
+
+const FROM_WIDE: Record<PieceKey, [number, number]> = {
+  psu: [-295, 190], cpu: [-320, -165], ram: [-360, 15],
+  ssd: [360, 15], gpu: [320, -165], cooler: [295, 190],
+};
+const TO_WIDE: Record<PieceKey, [number, number]> = {
+  psu: [30, 30], cpu: [30, -20], ram: [30, 0],
+  ssd: [-30, 0], gpu: [-30, -20], cooler: [-30, 30],
+};
+
+/**
+ * Calcule la place de chaque carte et du boîtier pour que toute l'animation
+ * reste visible dans la scène : une colonne de cartes de chaque côté sur grand
+ * écran, deux rangées de 3 cartes (dessus / dessous le boîtier) sur téléphone.
+ */
+function computeLayout(w: number, h: number): AssemblyLayout {
+  if (w <= 0 || h <= 0) return { pcW: 280, cw: 192, from: FROM_WIDE, to: TO_WIDE };
+
+  if (w < 640) {
+    // Téléphone : 3 cartes au-dessus, 3 en dessous — rien ne sort de l'écran
+    const cw = Math.round(Math.max(84, Math.min(132, (w - 28) / 3)));
+    const x = cw + 6;
+    const cardH = (cw * 2) / 3 + 46; // image (2/3) + pied (2 lignes de texte possibles)
+    const maxY = Math.max(0, h / 2 - cardH / 2 - 8);
+    // hauteur dispo au-dessus/dessous pour le boîtier, une fois les cartes placées
+    const room = Math.max(0, maxY - 8 - cardH / 2);
+    const pcW = Math.round(Math.max(96, Math.min(170, w * 0.4, room * 2 * 0.85)));
+    const y = Math.min(maxY, pcW / 0.85 / 2 + 8 + cardH / 2);
+    return {
+      pcW,
+      cw,
+      from: { psu: [-x, -y], cpu: [0, -y], ram: [x, -y], ssd: [-x, y], gpu: [0, y], cooler: [x, y] },
+      to: { psu: [18, 12], cpu: [0, -8], ram: [-18, 12], ssd: [18, -12], gpu: [0, 8], cooler: [-18, -12] },
+    };
+  }
+
+  // Tablette / ordinateur : on resserre les positions si la scène est plus petite que prévu
+  const kx = Math.min(1, Math.max(0.35, (w / 2 - 104) / 360));
+  const ky = Math.min(1, Math.max(0.2, (h / 2 - 94) / 190));
+  const pcW = Math.round(Math.min(280, w * 0.3, h * 0.85));
+  const from = {} as Record<PieceKey, [number, number]>;
+  for (const key of Object.keys(FROM_WIDE) as PieceKey[]) {
+    from[key] = [Math.round(FROM_WIDE[key][0] * kx), Math.round(FROM_WIDE[key][1] * ky)];
+  }
+  return { pcW, cw: 192, from, to: TO_WIDE };
+}
+
+/** Dimensions de la scène, mises à jour au redimensionnement. */
+function useSceneSize(ref: { current: HTMLDivElement | null }) {
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return size;
+}
+
 // ─── Section ─────────────────────────────────────────────────────────────────
 
 export function PC3DSection() {
   const ref = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
+  const size = useSceneSize(sceneRef);
+  const layout = useMemo(() => computeLayout(size.w, size.h), [size]);
 
   // Monte les 7 canvas WebGL (et charge les GLB) seulement à l'approche de la section
   useEffect(() => {
@@ -377,10 +450,10 @@ export function PC3DSection() {
           <h2 className="l-xp-title">Assemble ton PC, pièce par pièce.</h2>
         </header>
 
-        <div className="l-xp-scene">
+        <div ref={sceneRef} className="l-xp-scene" style={{ '--xp-cw': `${layout.cw}px` } as CSSProperties}>
 
           {/* Boîtier Lian Li O11 Vision (vitrine 3D du build) — centre fixe */}
-          <div className="l-xp-pc">
+          <div className="l-xp-pc" style={{ width: layout.pcW }}>
             <div className="l-xp-pc-glow" aria-hidden="true" />
             <div className="l-xp-pc-model">
               {ready && <CaseCanvas progress={scrollYProgress} />}
@@ -389,27 +462,27 @@ export function PC3DSection() {
 
           {/* ASUS ROG Thor 1000W Platinum II */}
           <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.psu.start}
-            from={[-295, 190]} to={[30, 30]}
+            from={layout.from.psu} to={layout.to.psu}
             label="Alimentation" sub="PSU · ASUS ROG Thor 1000W" accent="#F59E0B" model="psu" />
           {/* AMD Ryzen 7 9800X3D */}
           <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.cpu.start}
-            from={[-320, -165]} to={[30, -20]}
+            from={layout.from.cpu} to={layout.to.cpu}
             label="Processeur" sub="CPU · AMD Ryzen 7 9800X3D" accent="#818CF8" model="cpu" />
           {/* Corsair Vengeance RGB RAM */}
           <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.ram.start}
-            from={[-360, 15]} to={[30, 0]}
+            from={layout.from.ram} to={layout.to.ram}
             label="Mémoire vive" sub="RAM · Corsair Vengeance RGB" accent="#818CF8" model="ram" />
           {/* Samsung 990 PRO with Heatsink */}
           <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.ssd.start}
-            from={[360, 15]} to={[-30, 0]}
+            from={layout.from.ssd} to={layout.to.ssd}
             label="Stockage NVMe" sub="SSD · Samsung 990 PRO 2TB" accent="#10B981" model="ssd" />
           {/* ASUS ROG Astral RTX 5090 */}
           <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.gpu.start}
-            from={[320, -165]} to={[-30, -20]}
+            from={layout.from.gpu} to={layout.to.gpu}
             label="Carte graphique" sub="GPU · ASUS ROG Astral RTX 5090" accent="#6366F1" model="gpu" />
           {/* Lian Li Galahad II LCD 360 SL-INF */}
           <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.cooler.start}
-            from={[295, 190]} to={[-30, 30]}
+            from={layout.from.cooler} to={layout.to.cooler}
             label="Refroidissement" sub="AIO · Lian Li Galahad II LCD 360" accent="#06B6D4" model="cooler" />
 
         </div>
