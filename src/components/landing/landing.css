@@ -1218,7 +1218,7 @@
   border-top: 2px solid var(--card-accent);
   border-radius: 14px;
   overflow: hidden;
-  backdrop-filter: blur(20px);
+  /* pas de backdrop-filter : le fond est déjà opaque à 95 % et le flou coûtait cher pendant le scroll */
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.65), 0 0 0 0.5px rgba(255,255,255,0.04);
   z-index: 3;
   pointer-events: none;

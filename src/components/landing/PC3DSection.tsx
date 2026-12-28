@@ -1,7 +1,7 @@
 'use client';
 import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
-import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -115,6 +115,12 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 }
 
+/** Rampe lissée : 0 avant a, 1 après b. */
+function smoothstep(a: number, b: number, x: number): number {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+}
+
 /** Durée du glissement d'une pièce dans son logement (en fraction de scroll). */
 const SLIDE = 0.1;
 
@@ -142,7 +148,7 @@ function CaseAssembly({ progress }: { progress: MotionValue<number> }) {
   const caseGltf = useLoader(GLTFLoader, def.url);
   const cpuGltf = useLoader(GLTFLoader, GLB_MODELS.cpu.url);
 
-  const { kit, center, scale, rotors, flights } = useMemo(() => {
+  const { kit, center, scale, rotors, flights, glassMats, glassNodes } = useMemo(() => {
     const cloned = caseGltf.scene.clone(true);
     const box = new THREE.Box3().setFromObject(cloned);
     const size = box.getSize(new THREE.Vector3());
@@ -197,10 +203,34 @@ function CaseAssembly({ progress }: { progress: MotionValue<number> }) {
       flights.cpu = { carrier, offset: new THREE.Vector3(0.3, 0, 0), tilt: new THREE.Euler(0, 0, 0) };
     }
 
+    // La vitre latérale (côté vitrine) et sa sérigraphie de coin sont dupliquées pour
+    // pouvoir s'effacer pendant l'assemblage : les pièces entrent par le côté ouvert.
+    // Les autres vitres gardent les matériaux d'origine.
+    const glassMats: { m: THREE.Material; base: number }[] = [];
+    const glassNodes: THREE.Object3D[] = [];
+    for (const name of ['Vitre_cote', 'Serigraphie_coin_cote']) {
+      const node = findNode(cloned, name);
+      if (!node) continue;
+      node.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const dup = (mat: THREE.Material) => {
+          const copy = mat.clone();
+          glassMats.push({ m: copy, base: mat.opacity });
+          return copy;
+        };
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(dup) : dup(mesh.material);
+      });
+      glassNodes.push(node);
+    }
+
     const r: THREE.Object3D[] = [];
     cloned.traverse((o) => { if (o.name.startsWith('Rotor_')) r.push(o); });
-    return { kit: cloned, center: c, scale: s, rotors: r, flights };
+    return { kit: cloned, center: c, scale: s, rotors: r, flights, glassMats, glassNodes };
   }, [caseGltf, cpuGltf]);
+
+  // dernière opacité appliquée à la vitre latérale (1 = en place, 0 = effacée)
+  const glassVis = useRef(1);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
@@ -222,6 +252,14 @@ function CaseAssembly({ progress }: { progress: MotionValue<number> }) {
       fl.carrier.position.copy(fl.offset).multiplyScalar(f);
       fl.carrier.rotation.set(fl.tilt.x * f, fl.tilt.y * f, fl.tilt.z * f);
     }
+
+    // Vitre latérale : effacée dès le début de l'assemblage (côté ouvert), remise à la fin
+    const vis = 1 - smoothstep(0.008, 0.05, p) * (1 - smoothstep(0.93, 0.985, p));
+    if (vis !== glassVis.current) {
+      glassVis.current = vis;
+      for (const g of glassMats) g.m.opacity = g.base * vis;
+      for (const n of glassNodes) n.visible = vis > 0.004;
+    }
   });
 
   return (
@@ -235,17 +273,50 @@ function CaseAssembly({ progress }: { progress: MotionValue<number> }) {
   );
 }
 
+// ─── Rendu à la demande : rien n'est calculé quand une scène n'est pas utile ─
+
+/** Canvas « always » : relance la boucle de rendu quand il repasse de « never » à « always ». */
+function ResumeLoop({ active }: { active: boolean }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    if (active) invalidate();
+  }, [active, invalidate]);
+  return null;
+}
+
+/** Canvas « demand » : ne redessine qu'à `fps` images par seconde tant qu'il est actif. */
+function FrameLimiter({ active, fps }: { active: boolean; fps: number }) {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    if (!active) return;
+    let id = 0;
+    let last = -Infinity;
+    const tick = (now: number) => {
+      id = requestAnimationFrame(tick);
+      if (now - last >= 1000 / fps) {
+        last = now;
+        invalidate();
+      }
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [active, fps, invalidate]);
+  return null;
+}
+
 // ─── Carte composant : canvas 3D ─────────────────────────────────────────────
 
-function ComponentCanvas({ model, accent }: { model: Exclude<ModelKey, 'case'>; accent: string }) {
+function ComponentCanvas({ model, accent, active }: { model: Exclude<ModelKey, 'case'>; accent: string; active: boolean }) {
   const def = GLB_MODELS[model];
   return (
     <Canvas
-      dpr={[1, 2]}
+      frameloop={active ? 'always' : 'never'}
+      dpr={[1, 1.5]}
       camera={{ fov: CAM_FOV, position: camPos(def.elev) }}
       style={{ background: 'transparent' }}
       gl={{ antialias: true, alpha: true }}
     >
+      <ResumeLoop active={active} />
       <Suspense fallback={null}>
         <StudioEnv intensity={1} />
         <ambientLight intensity={0.2} />
@@ -259,15 +330,17 @@ function ComponentCanvas({ model, accent }: { model: Exclude<ModelKey, 'case'>; 
 }
 
 /** Boîtier Lian Li O11 Vision au centre (cadre vertical) + pièces qui s'emboîtent au scroll. */
-function CaseCanvas({ progress }: { progress: MotionValue<number> }) {
+function CaseCanvas({ progress, active }: { progress: MotionValue<number>; active: boolean }) {
   const def = GLB_MODELS.case;
   return (
     <Canvas
-      dpr={[1, 2]}
+      frameloop={active ? 'demand' : 'never'}
+      dpr={[1, 1.75]}
       camera={{ fov: CAM_FOV, position: camPos(def.elev) }}
       style={{ background: 'transparent' }}
       gl={{ antialias: true, alpha: true }}
     >
+      <FrameLimiter active={active} fps={30} />
       <Suspense fallback={null}>
         <StudioEnv intensity={1.05} />
         <ambientLight intensity={0.22} />
@@ -291,9 +364,10 @@ interface CompProps {
   scale: MotionValue<number>;
   opacity: MotionValue<number>;
   ready: boolean;
+  active: boolean;
 }
 
-function Comp({ label, sub, accent, model, x, y, scale, opacity, ready }: CompProps) {
+function Comp({ label, sub, accent, model, x, y, scale, opacity, ready, active }: CompProps) {
   return (
     <motion.div
       className="l-xp-card"
@@ -301,7 +375,7 @@ function Comp({ label, sub, accent, model, x, y, scale, opacity, ready }: CompPr
       style={{ x, y, scale, opacity, '--card-accent': accent } as any}
     >
       <div className="l-xp-card-img">
-        {ready && <ComponentCanvas model={model} accent={accent} />}
+        {ready && <ComponentCanvas model={model} accent={accent} active={active} />}
       </div>
       <div className="l-xp-card-footer">
         <span className="l-xp-card-sub">{sub}</span>
@@ -322,15 +396,19 @@ interface FlyingCompProps {
   start: number;
   progress: MotionValue<number>;
   ready: boolean;
+  inView: boolean;
 }
 
 /** Carte qui quitte sa place autour du boîtier et se fond dedans quand la pièce s'emboîte. */
-function FlyingComp({ from, to, start, progress, ...rest }: FlyingCompProps) {
+function FlyingComp({ from, to, start, progress, ready, inView, ...rest }: FlyingCompProps) {
   const x = useTransform(progress, [start, start + 0.085], [from[0], to[0]]);
   const y = useTransform(progress, [start, start + 0.085], [from[1], to[1]]);
   const scale = useTransform(progress, [start + 0.015, start + 0.095], [1, 0.12]);
   const opacity = useTransform(progress, [start + 0.035, start + 0.09], [1, 0]);
-  return <Comp {...rest} x={x} y={y} scale={scale} opacity={opacity} />;
+  // une fois la carte absorbée (pièce posée), son canvas est mis en pause
+  const [absorbed, setAbsorbed] = useState(() => progress.get() > start + 0.1);
+  useMotionValueEvent(progress, 'change', (p) => setAbsorbed(p > start + 0.1));
+  return <Comp {...rest} ready={ready} active={inView && !absorbed} x={x} y={y} scale={scale} opacity={opacity} />;
 }
 
 // ─── Disposition responsive de la scène ──────────────────────────────────────
@@ -405,10 +483,15 @@ function useSceneSize(ref: { current: HTMLDivElement | null }) {
 
 // ─── Section ─────────────────────────────────────────────────────────────────
 
+/** Ordre de montage des cartes (elles se chargent l'une après l'autre). */
+const PIECE_ORDER: PieceKey[] = ['psu', 'cpu', 'ram', 'ssd', 'gpu', 'cooler'];
+
 export function PC3DSection() {
   const ref = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [mounted, setMounted] = useState<Partial<Record<PieceKey, boolean>>>({});
   const size = useSceneSize(sceneRef);
   const layout = useMemo(() => computeLayout(size.w, size.h), [size]);
 
@@ -431,6 +514,35 @@ export function PC3DSection() {
     );
     io.observe(el);
     return () => io.disconnect();
+  }, [ready]);
+
+  // Les canvas ne se rendent que lorsque la scène est à l'écran ; le reste du temps ils sont en pause
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => setInView(entries.some((e) => e.isIntersecting)),
+      { rootMargin: '120px 0px 120px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Les 6 cartes se montent une par une, espacées : un seul GLB et un seul canvas
+  // sont préparés à la fois, pour que les modèles arrivent sans figer la page.
+  useEffect(() => {
+    if (!ready) return;
+    const timers = PIECE_ORDER.map((key, i) =>
+      window.setTimeout(
+        () => setMounted((m) => (m[key] ? m : { ...m, [key]: true })),
+        500 + i * 300,
+      ),
+    );
+    return () => timers.forEach((t) => window.clearTimeout(t));
   }, [ready]);
 
   const { scrollYProgress } = useScroll({
@@ -458,32 +570,32 @@ export function PC3DSection() {
           <div className="l-xp-pc" style={{ width: layout.pcW }}>
             <div className="l-xp-pc-glow" aria-hidden="true" />
             <div className="l-xp-pc-model">
-              {ready && <CaseCanvas progress={scrollYProgress} />}
+              {ready && <CaseCanvas progress={scrollYProgress} active={inView} />}
             </div>
           </div>
 
           {/* ASUS ROG Thor 1000W Platinum II */}
-          <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.psu.start}
+          <FlyingComp progress={scrollYProgress} ready={!!mounted.psu} inView={inView} start={STEPS.psu.start}
             from={layout.from.psu} to={layout.to.psu}
             label="Alimentation" sub="PSU · ASUS ROG Thor 1000W" accent="#F59E0B" model="psu" />
           {/* AMD Ryzen 7 9800X3D */}
-          <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.cpu.start}
+          <FlyingComp progress={scrollYProgress} ready={!!mounted.cpu} inView={inView} start={STEPS.cpu.start}
             from={layout.from.cpu} to={layout.to.cpu}
             label="Processeur" sub="CPU · AMD Ryzen 7 9800X3D" accent="#818CF8" model="cpu" />
           {/* Corsair Vengeance RGB RAM */}
-          <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.ram.start}
+          <FlyingComp progress={scrollYProgress} ready={!!mounted.ram} inView={inView} start={STEPS.ram.start}
             from={layout.from.ram} to={layout.to.ram}
             label="Mémoire vive" sub="RAM · Corsair Vengeance RGB" accent="#818CF8" model="ram" />
           {/* Samsung 990 PRO with Heatsink */}
-          <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.ssd.start}
+          <FlyingComp progress={scrollYProgress} ready={!!mounted.ssd} inView={inView} start={STEPS.ssd.start}
             from={layout.from.ssd} to={layout.to.ssd}
             label="Stockage NVMe" sub="SSD · Samsung 990 PRO 2TB" accent="#10B981" model="ssd" />
           {/* ASUS ROG Astral RTX 5090 */}
-          <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.gpu.start}
+          <FlyingComp progress={scrollYProgress} ready={!!mounted.gpu} inView={inView} start={STEPS.gpu.start}
             from={layout.from.gpu} to={layout.to.gpu}
             label="Carte graphique" sub="GPU · ASUS ROG Astral RTX 5090" accent="#6366F1" model="gpu" />
           {/* Lian Li Galahad II LCD 360 SL-INF */}
-          <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.cooler.start}
+          <FlyingComp progress={scrollYProgress} ready={!!mounted.cooler} inView={inView} start={STEPS.cooler.start}
             from={layout.from.cooler} to={layout.to.cooler}
             label="Refroidissement" sub="AIO · Lian Li Galahad II LCD 360" accent="#06B6D4" model="cooler" />
 
