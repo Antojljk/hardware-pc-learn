@@ -3,13 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RAM Corsair Vengeance RGB Pro — modèle 3D</title>
+<title>Modèles 3D — HardwarePC</title>
 <link rel="icon" href="data:,">
 <style>
   @font-face {
     font-family: "Space Grotesk";
     src: url("/motion/assets/fonts/space-grotesk-latin-var.woff2") format("woff2");
     font-weight: 300 700;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: "Inter";
+    src: url("/motion/assets/fonts/inter-latin-var.woff2") format("woff2");
+    font-weight: 100 900;
     font-style: normal;
     font-display: block;
   }
@@ -29,32 +36,47 @@
   .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
   .titre { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-shadow: 0 1px 12px rgba(0,0,0,0.6); }
   .sous { font-size: 13px; color: #93a0b8; margin: 4px 0 0; }
+  .outils { display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
+  .choix {
+    pointer-events: auto; color: #e9ecf3; font-family: inherit; font-size: 13px; font-weight: 500;
+    border: 1px solid rgba(150, 170, 210, 0.35); background: rgba(18, 24, 38, 0.72);
+    padding: 9px 12px; border-radius: 999px; backdrop-filter: blur(8px); cursor: pointer;
+  }
+  .choix option { background: #121826; color: #e9ecf3; }
   .btn {
     pointer-events: auto; text-decoration: none; color: #e9ecf3;
     border: 1px solid rgba(150, 170, 210, 0.35); background: rgba(18, 24, 38, 0.72);
     padding: 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 500;
     backdrop-filter: blur(8px); white-space: nowrap;
   }
-  .btn:hover { border-color: rgba(150, 170, 210, 0.7); background: rgba(28, 36, 56, 0.85); }
+  .btn:hover, .choix:hover { border-color: rgba(150, 170, 210, 0.7); background: rgba(28, 36, 56, 0.85); }
   .aide { font-size: 12.5px; color: #7f8ba3; }
-  @media (max-width: 640px) { .titre { font-size: 17px; } .overlay { padding: 14px; } }
+  #erreur {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    color: #ffb4b4; font-size: 14px; max-width: 80vw; text-align: center; display: none;
+  }
+  @media (max-width: 720px) { .titre { font-size: 17px; } .overlay { padding: 14px; } .outils { flex-direction: column; align-items: flex-end; } }
 </style>
 </head>
 <body>
-<canvas id="vue" aria-label="Modèle 3D de la mémoire Corsair Vengeance RGB Pro"></canvas>
+<canvas id="vue" aria-label="Modèle 3D"></canvas>
 <div class="overlay" id="ui">
   <div class="row">
     <div>
-      <h1 class="titre">Corsair Vengeance RGB Pro</h1>
-      <p class="sous">Modèle 3D · kit 2 × 8 Go DDR4 · échelle réelle 1:1 (133,35 × 51 mm)</p>
+      <h1 class="titre" id="titre">Modèle 3D</h1>
+      <p class="sous" id="sous"></p>
     </div>
-    <a class="btn" href="/modeles-3d/ram-corsair-vengeance-rgb.glb" download>Télécharger le .glb</a>
+    <div class="outils">
+      <select class="choix" id="choix" aria-label="Choisir un modèle"></select>
+      <a class="btn" id="dl" href="#" download>Télécharger le .glb</a>
+    </div>
   </div>
   <div class="row">
-    <span class="aide">Glisse pour tourner · molette pour zoomer</span>
-    <span class="aide">10 zones RGB · 2 × 144 contacts</span>
+    <span class="aide" id="aide">Glisse pour tourner · molette pour zoomer</span>
+    <span class="aide" id="note"></span>
   </div>
 </div>
+<div id="erreur"></div>
 <script type="importmap">
 {
   "imports": {
@@ -69,11 +91,38 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { createRamKit, DIMENSIONS } from '/modeles-3d/ram-model.js';
+import { MODELS } from '/modeles-3d/models.mjs';
 
 const params = new URLSearchParams(location.search);
-if (params.get('ui') === '0') document.getElementById('ui').style.display = 'none';
+const cle = MODELS[params.get('model')] ? params.get('model') : 'ram';
+const def = MODELS[cle];
 const still = params.get('still') === '1';
+const VUES = def.views ? Object.keys(def.views) : ['hero', 'face', 'troisquarts', 'haut', 'macro', 'back'];
+
+/* ---------- Interface ---------- */
+document.title = `${def.titre} — modèle 3D`;
+if (params.get('ui') === '0') document.getElementById('ui').style.display = 'none';
+document.getElementById('titre').textContent = def.titre;
+document.getElementById('sous').textContent = def.sous || '';
+document.getElementById('aide').textContent = def.aide || 'Glisse pour tourner · molette pour zoomer';
+document.getElementById('note').textContent = def.note || '';
+const dl = document.getElementById('dl');
+dl.href = `/modeles-3d/${def.glb}`;
+const choix = document.getElementById('choix');
+for (const [k, m] of Object.entries(MODELS)) {
+  const o = document.createElement('option');
+  o.value = k;
+  o.textContent = m.titre;
+  if (k === cle) o.selected = true;
+  choix.appendChild(o);
+}
+choix.addEventListener('change', () => { location.search = `?model=${encodeURIComponent(choix.value)}`; });
+
+function showError(msg) {
+  const el = document.getElementById('erreur');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
 
 /* ---------- Rendu ---------- */
 const canvas = document.getElementById('vue');
@@ -92,75 +141,36 @@ scene.environmentIntensity = 0.6;
 
 /* ---------- Sol : ombre portée seulement (le fond vient du dégradé CSS) ---------- */
 const ground = new THREE.Mesh(
-  new THREE.CircleGeometry(0.75, 72),
-  new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.6 }),
+  new THREE.CircleGeometry(1, 72),
+  new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.55 }),
 );
 ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.0005;
 ground.receiveShadow = true;
 scene.add(ground);
 
-/* ---------- Lumières ---------- */
+/* ---------- Lumières (repositionnées selon la taille du modèle) ---------- */
 const key = new THREE.DirectionalLight(0xffffff, 2.5);
-key.position.set(0.16, 0.3, 0.22);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
-key.shadow.camera.near = 0.05;
-key.shadow.camera.far = 1.0;
-key.shadow.camera.left = -0.18;
-key.shadow.camera.right = 0.18;
-key.shadow.camera.top = 0.18;
-key.shadow.camera.bottom = -0.18;
-key.shadow.bias = -0.0003;
-key.shadow.normalBias = 0.002;
 key.shadow.radius = 4;
 scene.add(key);
-
-const rimBlue = new THREE.PointLight(0xc4d4ff, 0.8, 1.4, 2);
-rimBlue.position.set(0.12, 0.17, -0.16);
-scene.add(rimBlue);
-const rimPink = new THREE.PointLight(0xffe2ec, 0.22, 1.4, 2);
-rimPink.position.set(-0.22, 0.05, -0.08);
-scene.add(rimPink);
+scene.add(key.target);
 const fill = new THREE.DirectionalLight(0xe4ebff, 0.95);
-fill.position.set(-0.12, 0.09, 0.3);
 scene.add(fill);
+const rimBlue = new THREE.DirectionalLight(0xc4d4ff, 1.1);
+scene.add(rimBlue);
+const rimPink = new THREE.DirectionalLight(0xffe2ec, 0.35);
+scene.add(rimPink);
+const rimWarm = new THREE.DirectionalLight(0xffd9b0, 0.4);
+scene.add(rimWarm);
 
 /* ---------- Caméra ---------- */
 const camera = new THREE.PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.008, 6);
-const VIEWS = {
-  hero: { pos: [0.118, 0.098, 0.232], target: [0, 0.027, 0] },
-  face: { pos: [0.0, 0.030, 0.272], target: [0, 0.0255, 0] },
-  troisquarts: { pos: [-0.135, 0.075, 0.2], target: [0, 0.026, 0] },
-  back: { pos: [-0.1, 0.09, -0.225], target: [0, 0.027, 0] },
-  haut: { pos: [0.02, 0.252, 0.105], target: [0, 0.031, 0] },
-  macro: { pos: [0.046, 0.088, 0.126], target: [0.012, 0.036, 0] },
-};
-function setView(name) {
-  const v = VIEWS[name] || VIEWS.hero;
-  controls.target.set(...v.target);
-  const dir = new THREE.Vector3(...v.pos).sub(controls.target);
-  // écrans étroits (téléphone, panneau latéral) : reculer la caméra pour garder tout le kit visible
-  if (name !== 'macro') {
-    const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const minDist = Math.max(0.165, 0.082 / (halfTan * camera.aspect)) * 1.1;
-    if (dir.length() < minDist) dir.setLength(minDist);
-  }
-  camera.position.copy(controls.target).add(dir);
-  camera.lookAt(controls.target);
-  controls.update();
-  renderer.render(scene, camera);
-}
-
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.autoRotate = !still;
 controls.autoRotateSpeed = 1.1;
-controls.minDistance = 0.085;
-controls.maxDistance = 0.9;
-controls.minPolarAngle = 0.1;
-controls.maxPolarAngle = Math.PI / 2 - 0.02;
 controls.enablePan = false;
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -168,36 +178,170 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 });
 
-/* ---------- Modèle ---------- */
-let kit = await createRamKit();
-scene.add(kit);
+/* ---------- Cadrages ---------- */
+let box = new THREE.Box3(new THREE.Vector3(-0.05, 0, -0.05), new THREE.Vector3(0.05, 0.05, 0.05));
+let center = new THREE.Vector3(0, 0.025, 0);
+let radius = 0.07;
 
-if (params.get('glb') === '1') {
-  const gltf = await new GLTFLoader().loadAsync('/modeles-3d/ram-corsair-vengeance-rgb.glb');
-  scene.remove(kit);
-  kit = gltf.scene;
-  kit.traverse((o) => {
-    if (o.isMesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
+function fitDistance(b, dir, fovDeg, aspect, margin = 1.07) {
+  const c = b.getCenter(new THREE.Vector3());
+  const forward = dir.clone().negate().normalize();
+  const upRef = Math.abs(forward.y) > 0.95 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+  const right = new THREE.Vector3().crossVectors(forward, upRef).normalize();
+  const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+  const tanV = Math.tan(THREE.MathUtils.degToRad(fovDeg / 2));
+  const tanH = tanV * aspect;
+  let d = 0;
+  for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+    const v = new THREE.Vector3(x, y, z).sub(c);
+    const px = Math.abs(v.dot(right));
+    const py = Math.abs(v.dot(up));
+    const pz = v.dot(dir);
+    d = Math.max(d, pz + Math.max(px / tanH, py / tanV));
+  }
+  return d * margin;
+}
+
+function calculVue(name) {
+  if (def.views && def.views[name]) {
+    const v = def.views[name];
+    const target = new THREE.Vector3(...v.target);
+    const dir = new THREE.Vector3(...v.pos).sub(target);
+    // écrans étroits (téléphone, panneau latéral) : reculer la caméra pour garder tout visible
+    if (name !== 'macro') {
+      const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const minDist = Math.max(radius * 2.2, radius * 1.15 / (halfTan * camera.aspect)) * 1.1;
+      if (dir.length() < minDist) dir.setLength(minDist);
     }
-  });
+    return { pos: target.clone().add(dir), target };
+  }
+  const dirs = {
+    hero: [0.68, 0.46, 1.0],
+    face: [0.0, 0.14, 1.0],
+    troisquarts: [-0.75, 0.4, 0.9],
+    back: [-0.38, 0.42, -1.0],
+    haut: [0.06, 1.0, 0.5],
+    macro: [0.55, 0.36, 1.0],
+  };
+  const dir = new THREE.Vector3(...(dirs[name] || dirs.hero)).normalize();
+  let b = box;
+  let target = center.clone();
+  let margin = 1.07;
+  if (name === 'macro') {
+    const forward = dir.clone().negate();
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+    const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+    b = box.clone().expandByScalar(-radius * 0.36);
+    target = b.getCenter(new THREE.Vector3()).addScaledVector(right, radius * 0.08).addScaledVector(up, radius * 0.05);
+    margin = 1.0;
+  }
+  const dist = fitDistance(b, dir, camera.fov, camera.aspect, margin);
+  return { pos: target.clone().addScaledVector(dir, dist), target };
+}
+
+function setView(name) {
+  const v = calculVue(name);
+  controls.target.copy(v.target);
+  camera.position.copy(v.pos);
+  camera.lookAt(v.target);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+/* ---------- Chargement du modèle ---------- */
+async function attendrePolices() {
+  if (!document.fonts || !document.fonts.load) return;
+  try {
+    await Promise.all([
+      document.fonts.load('300 32px "Space Grotesk"'),
+      document.fonts.load('500 32px "Space Grotesk"'),
+      document.fonts.load('700 32px "Space Grotesk"'),
+      document.fonts.load('400 32px "Inter"'),
+      document.fonts.load('700 32px "Inter"'),
+      document.fonts.load('900 32px "Inter"'),
+    ]);
+    await document.fonts.ready;
+  } catch { /* polices système en secours */ }
+}
+
+function majScene(kit) {
+  box = new THREE.Box3().setFromObject(kit);
+  center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  radius = size.length() / 2;
+
+  // sol + ombre sous le modèle
+  ground.position.set(center.x, box.min.y - radius * 0.003, center.z);
+  ground.scale.setScalar(radius * 4.2);
+
+  // lumières à l'échelle du modèle
+  key.target.position.copy(center);
+  key.position.copy(center).add(new THREE.Vector3(0.9 * radius, 1.7 * radius, 1.3 * radius));
+  key.shadow.camera.near = radius * 0.1;
+  key.shadow.camera.far = radius * 12;
+  key.shadow.camera.left = -radius * 1.6;
+  key.shadow.camera.right = radius * 1.6;
+  key.shadow.camera.top = radius * 1.6;
+  key.shadow.camera.bottom = -radius * 1.6;
+  key.shadow.bias = -0.0004;
+  key.shadow.normalBias = 0.015 * radius;
+  key.shadow.camera.updateProjectionMatrix();
+
+  fill.position.copy(center).add(new THREE.Vector3(-1.2 * radius, 0.8 * radius, 2.0 * radius));
+  rimBlue.position.copy(center).add(new THREE.Vector3(0.8 * radius, 1.1 * radius, -1.8 * radius));
+  rimPink.position.copy(center).add(new THREE.Vector3(-2.0 * radius, 0.3 * radius, -0.6 * radius));
+  rimWarm.position.copy(center).add(new THREE.Vector3(-0.8 * radius, -0.5 * radius, 1.6 * radius));
+
+  camera.near = Math.max(0.001, radius * 0.02);
+  camera.far = radius * 60;
+  camera.updateProjectionMatrix();
+  controls.minDistance = radius * 0.35;
+  controls.maxDistance = radius * 14;
+  controls.minPolarAngle = 0.05;
+  controls.maxPolarAngle = Math.PI / 2 - 0.02;
+}
+
+await attendrePolices();
+
+let kit;
+try {
+  const mod = await import(def.module);
+  kit = await mod[def.factory]();
   scene.add(kit);
+  majScene(kit);
+
+  if (params.get('glb') === '1') {
+    const gltf = await new GLTFLoader().loadAsync(`/modeles-3d/${def.glb}`);
+    scene.remove(kit);
+    kit = gltf.scene;
+    kit.traverse((o) => {
+      if (o.isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    scene.add(kit);
+    majScene(kit);
+  }
+} catch (e) {
+  console.error(e);
+  showError(`Erreur de chargement du modèle « ${def.titre} » : ${e && e.message ? e.message : e}`);
+  throw e;
 }
 
 camera.aspect = window.innerWidth / window.innerHeight;
 camera.updateProjectionMatrix();
-if (still) setView(params.get('vue') || 'hero');
-else setView('hero');
+setView(still ? (params.get('vue') || 'hero') : 'hero');
 
 /* ---------- API (utilisée par build.mjs) ---------- */
 function stats() {
-  const box = new THREE.Box3().setFromObject(kit);
-  const size = box.getSize(new THREE.Vector3());
-  let meshes = 0, tris = 0;
+  const b = new THREE.Box3().setFromObject(kit);
+  const size = b.getSize(new THREE.Vector3());
+  let meshes = 0, tris = 0, rotors = 0;
   const mats = new Set(), texs = new Set();
   kit.traverse((o) => {
-    if (!o.isMesh) return;
+    if (o.name && o.name.startsWith('Rotor')) rotors++;
+    if (!o.isMesh || !o.geometry) return;
     meshes++;
     const g = o.geometry;
     tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
@@ -209,16 +353,17 @@ function stats() {
     }
   });
   return {
+    cle,
     meshes,
     triangles: Math.round(tris),
+    rotors,
     materiaux: mats.size,
     textures: texs.size,
     tailleMm: {
-      longueur: +(size.x * 1000).toFixed(2),
-      hauteur: +(size.y * 1000).toFixed(2),
-      profondeur: +(size.z * 1000).toFixed(2),
+      x: +(size.x * 1000).toFixed(2),
+      y: +(size.y * 1000).toFixed(2),
+      z: +(size.z * 1000).toFixed(2),
     },
-    attendu: DIMENSIONS,
   };
 }
 
@@ -236,10 +381,11 @@ function toBase64(buf) {
   return btoa(s);
 }
 
-window.RamModel = {
+window.ModelViewer = {
   ready: Promise.resolve(true),
   stats,
   setView,
+  vues: VUES,
   exportGLBBase64: async () => toBase64(await exportGLB()),
   get kit() { return kit; },
   scene, camera, controls, renderer, THREE,

@@ -1110,12 +1110,12 @@
 }
 
 /* =====================================================================
-   section-3d — Scroll explosion : composants sortent du PC au scroll
+   section-3d — Scroll assemblage : les composants s'emboîtent dans le PC
    ===================================================================== */
 
-/* Outer tall container — donne la place de scroll (280vh) */
+/* Outer tall container — donne la place de scroll (420vh) */
 .l-landing .l-xp-wrap {
-  height: 280vh;
+  height: 420vh;
   position: relative;
   border-top: 1px solid color-mix(in srgb, var(--l-color-border) 60%, transparent);
 }
@@ -1193,14 +1193,16 @@
   pointer-events: none;
   z-index: 0;
 }
-.l-landing .l-xp-pc-img {
+.l-landing .l-xp-pc-model {
   position: relative;
   z-index: 1;
   width: 100%;
-  height: auto;
+  aspect-ratio: 0.85;
+}
+.l-landing .l-xp-pc-model canvas {
+  width: 100% !important;
+  height: 100% !important;
   display: block;
-  border-radius: 14px;
-  object-fit: cover;
 }
 
 /* Carte composant — photo + label, positionnée au centre, FM déplace avec x/y */
@@ -1250,7 +1252,7 @@
   font-family: var(--l-font-display);
   font-size: 0.775rem;
   font-weight: 600;
-  color: var(--l-color-text);
+  color: #F3F4F6;
   line-height: 1.3;
 }
 
@@ -1270,11 +1272,11 @@
 
 /* Responsive mobile — section plus courte, layout statique */
 @media (max-width: 768px) {
-  .l-landing .l-xp-wrap { height: 200vh; }
+  .l-landing .l-xp-wrap { height: 340vh; }
   .l-landing .l-xp-pc { width: 200px; }
 }
 @media (max-width: 480px) {
-  .l-landing .l-xp-wrap { height: 180vh; }
+  .l-landing .l-xp-wrap { height: 300vh; }
   .l-landing .l-xp-pc { width: 160px; }
 }
 

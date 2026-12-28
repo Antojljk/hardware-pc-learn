@@ -39,21 +39,29 @@ export const DIMENSIONS = {
 /* ---------- Silhouettes (mm) ---------- */
 // Dissipateur vu de face : oreilles en haut, fenêtre centrale pour la barre,
 // flancs qui se resserrent vers le bas, bord inférieur plat à 9 mm.
+// Chaque point peut porter un 3e nombre : le rayon d'arrondi du coin (mm).
 const OUTLINE = [
-  [-60.0, 50.45], [-54.9, 50.45], [-54.9, 48.1], [-48.4, 48.1], [-45.4, 45.0],
-  [45.4, 45.0], [48.4, 48.1], [54.9, 48.1], [54.9, 50.45], [60.0, 50.45],
-  [66.3, 43.9], [66.3, 38.4], [63.9, 32.4], [61.9, 10.5], [60.0, 9.0],
-  [-60.0, 9.0], [-61.9, 10.5], [-63.9, 32.4], [-66.3, 38.4], [-66.3, 43.9],
+  [-60.0, 50.45, 0.4], [-54.9, 50.45, 0.35], [-54.9, 48.1, 0.3], [-48.4, 48.1, 0.35], [-45.4, 45.0, 0.7],
+  [45.4, 45.0, 0.7], [48.4, 48.1, 0.35], [54.9, 48.1, 0.3], [54.9, 50.45, 0.35], [60.0, 50.45, 0.55],
+  [66.3, 43.9, 1.15], [66.3, 38.4, 0.95], [63.9, 32.4, 0.95], [61.9, 10.5, 1.5], [60.0, 9.0, 1.05],
+  [-60.0, 9.0, 1.05], [-61.9, 10.5, 1.5], [-63.9, 32.4, 0.95], [-66.3, 38.4, 0.95], [-66.3, 43.9, 1.15],
 ];
 // Panneau central en relief : contour de la face plate (le chanfrein l'élargit de 3,2 mm).
 const PANEL_TOP = [
-  [-57.5, 33.2], [57.5, 33.2], [57.5, 29.5], [51.5, 21.0],
-  [48.0, 16.5], [-48.0, 16.5], [-51.5, 21.0], [-57.5, 29.5],
+  [-57.5, 33.2, 0.8], [57.5, 33.2, 0.8], [57.5, 29.5, 0.45], [51.5, 21.0, 0.7],
+  [48.0, 16.5, 1.0], [-48.0, 16.5, 1.0], [-51.5, 21.0, 0.7], [-57.5, 29.5, 0.45],
 ];
 // Oreille droite (bloc pleine épaisseur qui coiffe l'extrémité de la barre).
 const BLOCK_R = [
-  [54.75, 49.7], [59.75, 49.85], [60.2, 50.2], [66.3, 43.95],
-  [66.3, 38.75], [63.55, 34.55], [54.75, 34.55],
+  [54.75, 49.7, 0.2], [59.75, 49.85, 0.55], [60.2, 50.2, 0.45], [66.3, 43.95, 1.05],
+  [66.3, 38.75, 0.9], [63.55, 34.55, 0.75], [54.75, 34.55, 0.15],
+];
+// PCB : coins arrondis, bords chanfreinés, encoche du détrompeur DDR4 sur le bord bas.
+const PCB_OUTLINE = [
+  [-L / 2, 0, 0.5], [FINGER_NOTCH_X - 1.05, 0, 0.15], [FINGER_NOTCH_X - 1.05, 4.0, 0.2],
+  [FINGER_NOTCH_X + 1.05, 4.0, 0.2], [FINGER_NOTCH_X + 1.05, 0, 0.15], [L / 2, 0, 0.5],
+  [L / 2, PCB_H - 0.7, 0.35], [L / 2 - 0.7, PCB_H, 0.35],
+  [-L / 2 + 0.7, PCB_H, 0.35], [-L / 2, PCB_H - 0.7, 0.35],
 ];
 // Barre RGB : face plate avant chanfrein (le chanfrein de 1,2 mm donne le contour final :
 // haut à 50,3 aux extrémités, 48,2 au centre, pointes à ±55,8).
@@ -65,7 +73,29 @@ const BAR_INNER = [
 /* ---------- Outils géométrie ---------- */
 function extrude(points, depth, bevelT = 0, bevelS = 0, bevelSegments = 2) {
   const shape = new THREE.Shape();
-  points.forEach(([x, y], i) => (i ? shape.lineTo(x * MM, y * MM) : shape.moveTo(x * MM, y * MM)));
+  const n = points.length;
+  let started = false;
+  for (let i = 0; i < n; i++) {
+    const [x, y, r = 0] = points[i];
+    const [px, py] = points[(i - 1 + n) % n];
+    const [nx, ny] = points[(i + 1) % n];
+    if (r > 0) {
+      const d1 = Math.hypot(px - x, py - y) || 1;
+      const d2 = Math.hypot(nx - x, ny - y) || 1;
+      const t1 = Math.min(r, d1 * 0.45) / d1;
+      const t2 = Math.min(r, d2 * 0.45) / d2;
+      const ax = x + (px - x) * t1, ay = y + (py - y) * t1;
+      const bx = x + (nx - x) * t2, by = y + (ny - y) * t2;
+      if (started) shape.lineTo(ax * MM, ay * MM);
+      else { shape.moveTo(ax * MM, ay * MM); started = true; }
+      shape.quadraticCurveTo(x * MM, y * MM, bx * MM, by * MM);
+    } else if (started) {
+      shape.lineTo(x * MM, y * MM);
+    } else {
+      shape.moveTo(x * MM, y * MM);
+      started = true;
+    }
+  }
   shape.closePath();
   return new THREE.ExtrudeGeometry(shape, {
     depth: depth * MM,
@@ -74,7 +104,7 @@ function extrude(points, depth, bevelT = 0, bevelS = 0, bevelSegments = 2) {
     bevelThickness: bevelT * MM,
     bevelSize: bevelS * MM,
     bevelSegments,
-    curveSegments: 4,
+    curveSegments: 3,
   });
 }
 function box(w, h, d, x = 0, y = 0, z = 0) {
@@ -554,13 +584,13 @@ function buildFace(side, mats) {
   const g = new THREE.Group();
   g.name = side === 'front' ? 'Face_avant' : 'Face_arriere';
 
-  // coque (contour complet, chanfrein léger) : 0,70 → 2,90 mm
-  const shell = new THREE.Mesh(extrude(OUTLINE, 1.5, 0.35, 0.12, 1), mats.alu);
-  shell.position.z = 1.05 * MM;
+  // coque (contour arrondi, chanfrein en 3 passes) : 0,70 → 2,90 mm
+  const shell = new THREE.Mesh(extrude(OUTLINE, 1.2, 0.5, 0.2, 3), mats.alu);
+  shell.position.z = 1.2 * MM;
   shell.name = 'Dissipateur';
   g.add(shell);
 
-  // panneau central en relief (chanfrein de 3,2 mm)
+  // panneau central en relief (chanfrein de 3,2 mm, coins adoucis)
   const panel = new THREE.Mesh(extrude(PANEL_TOP, 0.25, 0.7, 3.2, 3), mats.panel);
   panel.position.z = 2.9 * MM; // occupe z = 2,20 → 3,85 mm
   panel.name = 'Panneau';
@@ -601,8 +631,9 @@ function mapRainbowU(geo) {
 function buildModule(mats) {
   const mod = new THREE.Group();
 
-  // PCB
-  const pcb = new THREE.Mesh(box(L, PCB_H, PCB_T, 0, PCB_H / 2, 0), mats.pcb);
+  // PCB (coins arrondis, bords chanfreinés, encoche DDR4)
+  const pcb = new THREE.Mesh(extrude(PCB_OUTLINE, PCB_T - 0.24, 0.12, 0.12, 2), mats.pcb);
+  pcb.position.z = -(PCB_T / 2 - 0.12) * MM;
   pcb.name = 'PCB';
   mod.add(pcb);
 
@@ -610,8 +641,8 @@ function buildModule(mats) {
   const pads = [];
   for (let x = -65.85; x <= 65.86; x += 0.9) {
     if (Math.abs(x - FINGER_NOTCH_X) < 1.35) continue;
-    pads.push(box(0.58, 3.3, 0.1, x, 2.05, 0.75));
-    pads.push(box(0.58, 3.3, 0.1, x, 2.05, -0.75));
+    pads.push(box(0.6, 3.55, 0.1, x, 2.0, 0.75));
+    pads.push(box(0.6, 3.55, 0.1, x, 2.0, -0.75));
   }
   const fingers = new THREE.Mesh(mergeGeometries(pads), mats.gold);
   fingers.name = 'Connecteur_dore';
@@ -642,8 +673,8 @@ function buildModule(mats) {
   // oreilles aux extrémités (blocs pleine épaisseur qui coiffent la barre)
   for (const side of [1, -1]) {
     const pts = side === 1 ? BLOCK_R : mirrorX(BLOCK_R);
-    const block = new THREE.Mesh(extrude(pts, 6.7, 0.45, 0.45, 2), mats.alu);
-    block.position.z = -3.35 * MM; // occupe z = -3,80 → +3,80 mm
+    const block = new THREE.Mesh(extrude(pts, 6.5, 0.55, 0.55, 3), mats.alu);
+    block.position.z = -3.25 * MM; // occupe z = -3,80 → +3,80 mm
     block.name = side === 1 ? 'Oreille_droite' : 'Oreille_gauche';
     mod.add(block);
   }

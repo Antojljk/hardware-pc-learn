@@ -1,297 +1,30 @@
 'use client';
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
-import Image from 'next/image';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-// ─── Shared: Spinning Fan ────────────────────────────────────────────────────
+// ─── Modèles 3D (GLB exportés par modeles-3d/build.mjs, échelle réelle 1:1) ──
 
-function SpinFan({
-  pos,
-  accent,
-  speed = 5,
-  radius = 0.38,
-}: {
-  pos: [number, number, number];
-  accent: string;
-  speed?: number;
-  radius?: number;
-}) {
-  const blades = useRef<THREE.Group>(null!);
-  useFrame(({ clock }) => { blades.current.rotation.z = clock.elapsedTime * speed; });
-  const r = radius;
-  return (
-    <group position={pos}>
-      {/* Outer ring frame */}
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[r, 0.03, 8, 48]} />
-        <meshStandardMaterial color="#1a1a2a" metalness={0.7} roughness={0.25} />
-      </mesh>
-      {/* Inner corner hubs (4 corners of fan frame) */}
-      {([[-r * 0.7, r * 0.7], [r * 0.7, r * 0.7], [-r * 0.7, -r * 0.7], [r * 0.7, -r * 0.7]] as [number, number][]).map(([x, y], i) => (
-        <mesh key={i} position={[x, 0, y]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.035, 0.035, 0.04, 8]} />
-          <meshStandardMaterial color="#222" metalness={0.6} roughness={0.4} />
-        </mesh>
-      ))}
-      {/* RGB ring */}
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[r * 0.88, 0.018, 8, 48]} />
-        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={4} />
-      </mesh>
-      {/* Spinning blades */}
-      <group ref={blades} rotation={[Math.PI / 2, 0, 0]}>
-        {[0, 36, 72, 108, 144, 180, 216, 252, 288, 324].map((deg, i) => (
-          <mesh key={i} rotation={[0, 0, (deg * Math.PI) / 180]}>
-            <boxGeometry args={[0.03, r * 0.72, 0.035]} />
-            <meshStandardMaterial color="#0e0e20" metalness={0.4} roughness={0.55} />
-          </mesh>
-        ))}
-        {/* Centre hub */}
-        <mesh>
-          <cylinderGeometry args={[0.06, 0.06, 0.07, 16]} />
-          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={2} />
-        </mesh>
-      </group>
-    </group>
-  );
-}
+type ModelKey = 'cpu' | 'gpu' | 'ram' | 'ssd' | 'psu' | 'cooler' | 'case';
 
-// ─── CPU — Intel Core i9 (12th gen Alder Lake style) ────────────────────────
+const GLB_MODELS: Record<ModelKey, { url: string; elev: number; speed: number; phase: number; rotor: number }> = {
+  cpu:    { url: '/modeles-3d/cpu-ryzen-7-9800x3d.glb',              elev: 36, speed: 0.42, phase: 0.4,  rotor: 0 },
+  gpu:    { url: '/modeles-3d/gpu-rtx5090-rog-astral.glb',           elev: 16, speed: 0.40, phase: -0.35, rotor: 3.2 },
+  ram:    { url: '/modeles-3d/ram-corsair-vengeance-rgb.glb',        elev: 10, speed: 0.48, phase: 0.3,  rotor: 0 },
+  ssd:    { url: '/modeles-3d/ssd-samsung-990-pro.glb',              elev: 32, speed: 0.44, phase: 0.5,  rotor: 0 },
+  psu:    { url: '/modeles-3d/psu-rog-thor-1000w.glb',               elev: 20, speed: 0.42, phase: 0.5,  rotor: 3.0 },
+  cooler: { url: '/modeles-3d/cooler-lian-li-galahad-ii-lcd-360.glb', elev: 13, speed: 0.38, phase: -0.3, rotor: 3.6 },
+  case:   { url: '/modeles-3d/case-lian-li-o11-vision.glb',          elev: 14, speed: 0.2,  phase: -0.6, rotor: 3.8 },
+};
 
-function CPUModel() {
-  const ref = useRef<THREE.Group>(null!);
-  useFrame(({ clock }) => { ref.current.rotation.y = clock.elapsedTime * 0.42; });
+const CAM_FOV = 24;
+const CAM_DIST = 4.94; // demi-hauteur visible = 1,05 unité à l'origine
 
-  // LGA1700 contact pins — simplified as instanced gold dots
-  const pinOffsets: [number, number, number][] = [];
-  for (let row = -6; row <= 6; row++) {
-    for (let col = -6; col <= 6; col++) {
-      pinOffsets.push([col * 0.12, 0.095, row * 0.12]);
-    }
-  }
-
-  const capY = 0.12;
-  const caps: [number, number, number][] = [
-    // Top edge
-    [-0.85, capY, 0.96], [-0.45, capY, 0.96], [-0.05, capY, 0.96], [0.35, capY, 0.96], [0.75, capY, 0.96],
-    // Bottom edge
-    [-0.85, capY, -0.96], [-0.45, capY, -0.96], [-0.05, capY, -0.96], [0.35, capY, -0.96], [0.75, capY, -0.96],
-    // Left edge
-    [-0.96, capY, -0.6], [-0.96, capY, -0.2], [-0.96, capY, 0.2], [-0.96, capY, 0.6],
-    // Right edge
-    [0.96, capY, -0.6], [0.96, capY, -0.2], [0.96, capY, 0.2], [0.96, capY, 0.6],
-  ];
-
-  return (
-    <group ref={ref}>
-      {/* PCB substrate — dark green/black */}
-      <mesh>
-        <boxGeometry args={[2.1, 0.2, 2.1]} />
-        <meshStandardMaterial color="#0c190c" metalness={0.25} roughness={0.78} />
-      </mesh>
-
-      {/* Gold LGA contact field */}
-      {pinOffsets.map(([x, y, z], i) => (
-        <mesh key={i} position={[x, y, z]}>
-          <cylinderGeometry args={[0.03, 0.03, 0.04, 6]} />
-          <meshStandardMaterial color="#c8960a" metalness={0.96} roughness={0.04} />
-        </mesh>
-      ))}
-
-      {/* PCB trace lines */}
-      {[-0.4, 0, 0.4].map((x, i) => (
-        <mesh key={i} position={[x, 0.1, 0]}>
-          <boxGeometry args={[0.006, 0.008, 2.0]} />
-          <meshStandardMaterial color="#3a7a2a" metalness={0.3} roughness={0.7} />
-        </mesh>
-      ))}
-
-      {/* Edge capacitors */}
-      {caps.map(([x, y, z], i) => (
-        <mesh key={i} position={[x, y, z]}>
-          <cylinderGeometry args={[0.055, 0.055, 0.12, 8]} />
-          <meshStandardMaterial color="#1a1a28" metalness={0.5} roughness={0.5} />
-        </mesh>
-      ))}
-
-      {/* IHS — Integrated Heat Spreader */}
-      <mesh position={[0, 0.28, 0]}>
-        <boxGeometry args={[1.7, 0.15, 1.7]} />
-        <meshStandardMaterial color="#c8b040" metalness={0.97} roughness={0.025} />
-      </mesh>
-
-      {/* IHS polished center mirror */}
-      <mesh position={[0, 0.358, 0]}>
-        <boxGeometry args={[1.15, 0.005, 1.15]} />
-        <meshStandardMaterial color="#d8c050" metalness={0.99} roughness={0.008} />
-      </mesh>
-
-      {/* IHS laser etch — brand horizontal bar */}
-      <mesh position={[0, 0.363, 0.24]}>
-        <boxGeometry args={[0.55, 0.003, 0.07]} />
-        <meshStandardMaterial color="#999999" metalness={0.85} roughness={0.15} />
-      </mesh>
-      <mesh position={[0, 0.363, 0.36]}>
-        <boxGeometry args={[0.4, 0.003, 0.055]} />
-        <meshStandardMaterial color="#777777" metalness={0.8} roughness={0.2} />
-      </mesh>
-
-      {/* RGB outer ring — primary */}
-      <mesh position={[0, 0.362, 0]}>
-        <torusGeometry args={[0.95, 0.042, 8, 64]} />
-        <meshStandardMaterial color="#818CF8" emissive="#818CF8" emissiveIntensity={5} />
-      </mesh>
-      {/* Secondary inner ring */}
-      <mesh position={[0, 0.362, 0]}>
-        <torusGeometry args={[0.8, 0.02, 8, 64]} />
-        <meshStandardMaterial color="#a5b4fc" emissive="#a5b4fc" emissiveIntensity={2.5} />
-      </mesh>
-
-      {/* IHS edge chamfer suggestion (thin strip) */}
-      <mesh position={[0, 0.352, 0]}>
-        <torusGeometry args={[0.88, 0.012, 6, 4]} />
-        <meshStandardMaterial color="#b8a030" metalness={0.96} roughness={0.03} />
-      </mesh>
-
-      {/* Alignment notch (corner) */}
-      <mesh position={[-0.98, 0.12, -0.98]}>
-        <boxGeometry args={[0.18, 0.22, 0.18]} />
-        <meshStandardMaterial color="#0c190c" metalness={0.2} roughness={0.8} />
-      </mesh>
-    </group>
-  );
-}
-
-// ─── GPU — ASUS ROG Strix RTX style (triple fan) ────────────────────────────
-
-function GPUModel() {
-  const ref = useRef<THREE.Group>(null!);
-  useFrame(({ clock }) => { ref.current.rotation.y = clock.elapsedTime * 0.36; });
-
-  const accent = '#6366F1';
-  const fanY = 0.26;
-
-  return (
-    <group ref={ref} rotation={[0.28, 0.06, 0]}>
-
-      {/* PCB board */}
-      <mesh>
-        <boxGeometry args={[3.7, 0.1, 1.25]} />
-        <meshStandardMaterial color="#0a1420" metalness={0.35} roughness={0.7} />
-      </mesh>
-
-      {/* PCIe x16 connector — gold fingers */}
-      <mesh position={[0.65, -0.08, 0.55]}>
-        <boxGeometry args={[2.1, 0.05, 0.1]} />
-        <meshStandardMaterial color="#c09010" metalness={0.96} roughness={0.03} />
-      </mesh>
-      {/* Slot key notch */}
-      <mesh position={[0.65, -0.075, 0.59]}>
-        <boxGeometry args={[0.07, 0.06, 0.04]} />
-        <meshStandardMaterial color="#0a1420" metalness={0.3} roughness={0.7} />
-      </mesh>
-
-      {/* Main heatsink shroud body */}
-      <mesh position={[-0.05, fanY - 0.02, 0]}>
-        <boxGeometry args={[3.55, 0.5, 1.18]} />
-        <meshStandardMaterial color="#080818" metalness={0.92} roughness={0.07} />
-      </mesh>
-
-      {/* Shroud side vent fins (right) */}
-      {[-0.35, -0.22, -0.09, 0.04, 0.17, 0.3, 0.43].map((z, i) => (
-        <mesh key={i} position={[1.8, fanY, z]}>
-          <boxGeometry args={[0.055, 0.46, 0.014]} />
-          <meshStandardMaterial color="#18183a" metalness={0.75} roughness={0.18} />
-        </mesh>
-      ))}
-
-      {/* ROG Eye logo (angled diamond on shroud) */}
-      <mesh position={[-1.35, fanY + 0.22, 0]} rotation={[0, 0, Math.PI / 4]}>
-        <boxGeometry args={[0.3, 0.3, 0.01]} />
-        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={4} />
-      </mesh>
-      <mesh position={[-1.35, fanY + 0.22, 0]} rotation={[0, 0, Math.PI / 4]}>
-        <boxGeometry args={[0.14, 0.14, 0.015]} />
-        <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={2} />
-      </mesh>
-
-      {/* RGB top strip — full length */}
-      <mesh position={[-0.05, fanY + 0.27, -0.59]}>
-        <boxGeometry args={[3.2, 0.035, 0.012]} />
-        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={6} />
-      </mesh>
-      {/* RGB diffuser above strip */}
-      <mesh position={[-0.05, fanY + 0.26, -0.59]}>
-        <boxGeometry args={[3.2, 0.018, 0.015]} />
-        <meshStandardMaterial color="#818CF8" emissive="#818CF8" emissiveIntensity={2} transparent opacity={0.6} />
-      </mesh>
-
-      {/* Backplate */}
-      <mesh position={[-0.05, fanY, -0.6]}>
-        <boxGeometry args={[3.55, 0.46, 0.014]} />
-        <meshStandardMaterial color="#111120" metalness={0.94} roughness={0.06} />
-      </mesh>
-      {/* Backplate diagonal cut lines */}
-      <mesh position={[-0.05, fanY + 0.05, -0.597]} rotation={[0, 0, Math.PI * 0.08]}>
-        <boxGeometry args={[3.3, 0.008, 0.008]} />
-        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={2} />
-      </mesh>
-      <mesh position={[-0.05, fanY - 0.05, -0.597]} rotation={[0, 0, Math.PI * 0.08]}>
-        <boxGeometry args={[2.8, 0.006, 0.006]} />
-        <meshStandardMaterial color="#4f52a0" emissive="#4f52a0" emissiveIntensity={1} />
-      </mesh>
-
-      {/* I/O bracket (left side) */}
-      <mesh position={[-1.83, fanY - 0.12, 0]}>
-        <boxGeometry args={[0.06, 0.25, 1.1]} />
-        <meshStandardMaterial color="#1a1a2a" metalness={0.85} roughness={0.12} />
-      </mesh>
-      {/* I/O ports (display outputs) */}
-      {[-0.36, -0.12, 0.12, 0.36].map((z, i) => (
-        <mesh key={i} position={[-1.87, fanY - 0.12, z]}>
-          <boxGeometry args={[0.02, 0.12, 0.14]} />
-          <meshStandardMaterial color="#0a0a0a" metalness={0.5} roughness={0.5} />
-        </mesh>
-      ))}
-
-      {/* 2× 8-pin power connectors (top) */}
-      <mesh position={[1.48, fanY + 0.2, -0.42]}>
-        <boxGeometry args={[0.24, 0.18, 0.22]} />
-        <meshStandardMaterial color="#181818" metalness={0.55} roughness={0.45} />
-      </mesh>
-      <mesh position={[1.75, fanY + 0.2, -0.42]}>
-        <boxGeometry args={[0.24, 0.18, 0.22]} />
-        <meshStandardMaterial color="#181818" metalness={0.55} roughness={0.45} />
-      </mesh>
-      {[1.41, 1.48, 1.55, 1.68, 1.75, 1.82].map((x, i) => (
-        <mesh key={i} position={[x, fanY + 0.3, -0.42]}>
-          <cylinderGeometry args={[0.018, 0.018, 0.04, 8]} />
-          <meshStandardMaterial color="#c09010" metalness={0.95} roughness={0.05} />
-        </mesh>
-      ))}
-
-      {/* 3 spinning fans */}
-      <SpinFan pos={[-1.1, fanY, 0.6]} accent={accent} speed={5} />
-      <SpinFan pos={[0.05, fanY, 0.6]} accent={accent} speed={5.3} />
-      <SpinFan pos={[1.2, fanY, 0.6]} accent={accent} speed={4.8} />
-
-    </group>
-  );
-}
-
-// ─── RAM — Corsair Vengeance RGB Pro (kit 2 barrettes, GLB modeles-3d/) ──────
-
-// Fichier exporté par modeles-3d/build.mjs, copié dans public/modeles-3d/.
-const RAM_GLB_URL = '/modeles-3d/ram-corsair-vengeance-rgb.glb';
-// Le .glb est à l'échelle réelle (1 unité = 1 m) : ~0,133 m de long.
-const RAM_SCALE = 34;
-
-/** Studio de la carte RAM : reflets métal du dissipateur + caméra vers le centre. */
-function RamStage() {
+/** Environnement studio (réflexions métal) + caméra vers le centre. */
+function StudioEnv({ intensity = 1 }: { intensity?: number }) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
@@ -302,32 +35,52 @@ function RamStage() {
     const pmrem = new THREE.PMREMGenerator(gl);
     const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = env;
-    scene.environmentIntensity = 1;
+    scene.environmentIntensity = intensity;
     pmrem.dispose();
     return () => {
       scene.environment = null;
       scene.environmentIntensity = 1;
       env.dispose();
     };
-  }, [gl, scene]);
+  }, [gl, scene, intensity]);
   return null;
 }
 
-function RAMModel() {
-  const ref = useRef<THREE.Group>(null!);
-  useFrame(({ clock }) => { ref.current.rotation.y = clock.elapsedTime * 0.48; });
+/**
+ * Charge un GLB, le recentre sur la boîte englobante, l'ajuste au cadre
+ * (192 × 128 pour les cartes) puis le fait tourner sur lui-même ; les groupes
+ * « Rotor_* » tournent sur leur axe Z local.
+ */
+function GlbModel({ model, fillX, fillY }: { model: ModelKey; fillX: number; fillY: number }) {
+  const def = GLB_MODELS[model];
+  const spin = useRef<THREE.Group>(null!);
+  const { scene } = useLoader(GLTFLoader, def.url);
 
-  const { scene } = useLoader(GLTFLoader, RAM_GLB_URL);
-  const { kit, center } = useMemo(() => {
+  const { kit, center, scale, rotors } = useMemo(() => {
     const cloned = scene.clone(true);
     const box = new THREE.Box3().setFromObject(cloned);
-    return { kit: cloned, center: box.getCenter(new THREE.Vector3()) };
-  }, [scene]);
+    const size = box.getSize(new THREE.Vector3());
+    const c = box.getCenter(new THREE.Vector3());
+    const diag = Math.hypot(size.x, size.z); // empreinte horizontale max pendant la rotation
+    const s = Math.min(fillX / Math.max(diag, 1e-6), fillY / Math.max(size.y, 1e-6));
+    const r: THREE.Object3D[] = [];
+    cloned.traverse((o) => { if (o.name.startsWith('Rotor_')) r.push(o); });
+    return { kit: cloned, center: c, scale: s, rotors: r };
+  }, [scene, fillX, fillY]);
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    spin.current.rotation.y = def.phase + t * def.speed;
+    if (def.rotor > 0) {
+      for (let i = 0; i < rotors.length; i++) {
+        rotors[i].rotation.z = t * def.rotor * (0.88 + (i % 5) * 0.05);
+      }
+    }
+  });
 
   return (
-    <group ref={ref}>
-      <group scale={RAM_SCALE}>
-        {/* recentré : la rotation se fait autour du milieu du kit */}
+    <group ref={spin}>
+      <group scale={scale}>
         <group position={[-center.x, -center.y, -center.z]}>
           <primitive object={kit} />
         </group>
@@ -336,380 +89,217 @@ function RAMModel() {
   );
 }
 
-// ─── SSD — Samsung 980 Pro NVMe M.2 ─────────────────────────────────────────
-
-function SSDModel() {
-  const ref = useRef<THREE.Group>(null!);
-  useFrame(({ clock }) => { ref.current.rotation.y = clock.elapsedTime * 0.44; });
-
-  return (
-    <group ref={ref} rotation={[0.22, 0, 0]}>
-
-      {/* PCB */}
-      <mesh>
-        <boxGeometry args={[2.45, 0.065, 0.62]} />
-        <meshStandardMaterial color="#080f1a" metalness={0.45} roughness={0.6} />
-      </mesh>
-
-      {/* Samsung black aluminium heatspreader */}
-      <mesh position={[0.05, 0.065, 0]}>
-        <boxGeometry args={[2.2, 0.072, 0.6]} />
-        <meshStandardMaterial color="#0c1422" metalness={0.94} roughness={0.04} />
-      </mesh>
-
-      {/* Heatspreader top face — gradient suggestion */}
-      <mesh position={[0.05, 0.1, 0]}>
-        <boxGeometry args={[2.1, 0.005, 0.55]} />
-        <meshStandardMaterial color="#141e30" metalness={0.6} roughness={0.4} />
-      </mesh>
-
-      {/* "980 PRO" model label */}
-      <mesh position={[0.3, 0.103, 0.12]}>
-        <boxGeometry args={[0.7, 0.003, 0.062]} />
-        <meshStandardMaterial color="#888888" metalness={0.7} roughness={0.3} />
-      </mesh>
-
-      {/* Samsung blue logo */}
-      <mesh position={[0.3, 0.103, -0.08]}>
-        <boxGeometry args={[0.5, 0.003, 0.075]} />
-        <meshStandardMaterial color="#1565C0" emissive="#1565C0" emissiveIntensity={1.5} />
-      </mesh>
-
-      {/* NVMe logo bar */}
-      <mesh position={[0.3, 0.103, -0.2]}>
-        <boxGeometry args={[0.22, 0.003, 0.045]} />
-        <meshStandardMaterial color="#555555" metalness={0.6} roughness={0.4} />
-      </mesh>
-
-      {/* Samsung Elpis controller chip */}
-      <mesh position={[-0.68, 0.096, 0]}>
-        <boxGeometry args={[0.36, 0.076, 0.36]} />
-        <meshStandardMaterial color="#1a2820" metalness={0.6} roughness={0.4} />
-      </mesh>
-      <mesh position={[-0.68, 0.135, 0]}>
-        <boxGeometry args={[0.28, 0.003, 0.12]} />
-        <meshStandardMaterial color="#444" metalness={0.5} roughness={0.5} />
-      </mesh>
-
-      {/* NAND V-NAND chips — 2×2 */}
-      {([[0.35, 0.17], [0.35, -0.17], [0.85, 0.17], [0.85, -0.17]] as [number, number][]).map(([x, z], i) => (
-        <mesh key={i} position={[x, 0.096, z]}>
-          <boxGeometry args={[0.38, 0.076, 0.26]} />
-          <meshStandardMaterial color="#101e28" metalness={0.55} roughness={0.45} />
-        </mesh>
-      ))}
-      {/* Chip labels */}
-      {[[0.35, 0.17], [0.35, -0.17], [0.85, 0.17], [0.85, -0.17]].map(([x, z], i) => (
-        <mesh key={i} position={[x, 0.134, z]}>
-          <boxGeometry args={[0.26, 0.003, 0.08]} />
-          <meshStandardMaterial color="#333" metalness={0.4} roughness={0.6} />
-        </mesh>
-      ))}
-
-      {/* M.2 M-key connector */}
-      <mesh position={[-1.19, 0, 0]}>
-        <boxGeometry args={[0.14, 0.065, 0.56]} />
-        <meshStandardMaterial color="#b08808" metalness={0.97} roughness={0.03} />
-      </mesh>
-      {/* Key notch */}
-      <mesh position={[-1.19, 0.04, 0.21]}>
-        <boxGeometry args={[0.16, 0.065, 0.065]} />
-        <meshStandardMaterial color="#080f1a" metalness={0.3} roughness={0.7} />
-      </mesh>
-
-      {/* Circuit trace lines (NVMe lanes) */}
-      {[-0.2, 0, 0.2].map((z, i) => (
-        <mesh key={i} position={[0.05, 0.098, z]}>
-          <boxGeometry args={[2.0, 0.003, 0.007]} />
-          <meshStandardMaterial color="#10B981" emissive="#10B981" emissiveIntensity={3} />
-        </mesh>
-      ))}
-
-      {/* Mounting screw hole */}
-      <mesh position={[1.18, 0.04, 0]}>
-        <cylinderGeometry args={[0.04, 0.04, 0.1, 12]} />
-        <meshStandardMaterial color="#c0a030" metalness={0.96} roughness={0.04} />
-      </mesh>
-    </group>
-  );
+function camPos(elevDeg: number): [number, number, number] {
+  const e = (elevDeg * Math.PI) / 180;
+  return [0, CAM_DIST * Math.sin(e), CAM_DIST * Math.cos(e)];
 }
 
-// ─── PSU — Corsair RM750x Fully Modular ──────────────────────────────────────
+// ─── Assemblage du boîtier : les pièces s'emboîtent au scroll ────────────────
 
-function PSUModel() {
-  const ref = useRef<THREE.Group>(null!);
-  useFrame(({ clock }) => { ref.current.rotation.y = clock.elapsedTime * 0.3; });
+type PieceKey = 'psu' | 'cpu' | 'ram' | 'ssd' | 'gpu' | 'cooler';
 
-  const accent = '#F59E0B';
-
-  // Honeycomb vent (back face)
-  const honeycombPos: [number, number][] = [];
-  for (let col = -2; col <= 2; col++) {
-    for (let row = -1; row <= 1; row++) {
-      honeycombPos.push([col * 0.35, row * 0.3]);
-    }
-  }
-
-  // Modular connector grid (front face) — 5 columns × 2 rows
-  const modPorts: [number, number][] = [];
-  for (let col = -2; col <= 2; col++) {
-    for (let row = 0; row <= 1; row++) {
-      modPorts.push([col * 0.32, row === 0 ? 0.2 : -0.15]);
-    }
-  }
-
-  return (
-    <group ref={ref} rotation={[0.1, 0, 0]}>
-
-      {/* Main body */}
-      <mesh>
-        <boxGeometry args={[2.25, 1.1, 1.75]} />
-        <meshStandardMaterial color="#111111" metalness={0.82} roughness={0.13} />
-      </mesh>
-
-      {/* Top face — fan area */}
-      <mesh position={[0, 0.556, 0]}>
-        <boxGeometry args={[1.8, 0.01, 1.7]} />
-        <meshStandardMaterial color="#0a0a0a" metalness={0.6} roughness={0.4} />
-      </mesh>
-
-      {/* Fan grille circle */}
-      <mesh position={[0, 0.558, 0]}>
-        <cylinderGeometry args={[0.5, 0.5, 0.012, 48]} />
-        <meshStandardMaterial color="#090909" metalness={0.65} roughness={0.35} />
-      </mesh>
-      <SpinFan pos={[0, 0.57, 0]} accent={accent} speed={3.5} radius={0.44} />
-
-      {/* Top label / Corsair logo bar */}
-      <mesh position={[0, 0.558, -0.55]}>
-        <boxGeometry args={[0.9, 0.01, 0.16]} />
-        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={4} />
-      </mesh>
-
-      {/* Honeycomb vents (back face) */}
-      {honeycombPos.map(([x, y], i) => (
-        <mesh key={i} position={[x, y, 0.876]}>
-          <cylinderGeometry args={[0.09, 0.09, 0.014, 6]} />
-          <meshStandardMaterial color="#0a0a0a" metalness={0.4} roughness={0.6} />
-        </mesh>
-      ))}
-      {/* Back power inlet */}
-      <mesh position={[0.65, -0.3, 0.876]}>
-        <boxGeometry args={[0.38, 0.24, 0.01]} />
-        <meshStandardMaterial color="#222222" metalness={0.4} roughness={0.6} />
-      </mesh>
-      {/* On/off switch */}
-      <mesh position={[0.95, -0.3, 0.876]}>
-        <boxGeometry args={[0.12, 0.18, 0.01]} />
-        <meshStandardMaterial color="#1a1a1a" metalness={0.4} roughness={0.6} />
-      </mesh>
-
-      {/* Modular connector panel (front face) */}
-      <mesh position={[0, 0, -0.876]}>
-        <boxGeometry args={[2.1, 0.95, 0.01]} />
-        <meshStandardMaterial color="#0d0d0d" metalness={0.75} roughness={0.25} />
-      </mesh>
-      {modPorts.map(([x, y], i) => (
-        <mesh key={i} position={[x, y, -0.875]}>
-          <boxGeometry args={[0.22, 0.16, 0.01]} />
-          <meshStandardMaterial color="#181818" metalness={0.5} roughness={0.5} />
-        </mesh>
-      ))}
-      {/* Front Corsair logo */}
-      <mesh position={[0, -0.35, -0.876]}>
-        <boxGeometry args={[0.7, 0.06, 0.008]} />
-        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={3} />
-      </mesh>
-
-      {/* Side vent slats (right) */}
-      {[-0.38, -0.22, -0.06, 0.1, 0.26, 0.42].map((y, i) => (
-        <mesh key={i} position={[1.125, y, 0.1]}>
-          <boxGeometry args={[0.012, 0.08, 1.4]} />
-          <meshStandardMaterial color="#1a1a1a" metalness={0.65} roughness={0.35} />
-        </mesh>
-      ))}
-      {/* Side vent slats (left) */}
-      {[-0.38, -0.22, -0.06, 0.1, 0.26, 0.42].map((y, i) => (
-        <mesh key={i} position={[-1.125, y, 0.1]}>
-          <boxGeometry args={[0.012, 0.08, 1.4]} />
-          <meshStandardMaterial color="#1a1a1a" metalness={0.65} roughness={0.35} />
-        </mesh>
-      ))}
-
-      {/* Rubber feet */}
-      {([[-0.9, -0.82], [0.9, -0.82], [-0.9, 0.82], [0.9, 0.82]] as [number, number][]).map(([x, z], i) => (
-        <mesh key={i} position={[x, -0.557, z]}>
-          <cylinderGeometry args={[0.09, 0.09, 0.02, 12]} />
-          <meshStandardMaterial color="#222222" metalness={0.2} roughness={0.95} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-// ─── Cooler — Corsair iCUE H150i Elite Capellix (360mm AIO) ─────────────────
-
-function CoolerModel() {
-  const ref = useRef<THREE.Group>(null!);
-  useFrame(({ clock }) => { ref.current.rotation.y = clock.elapsedTime * 0.26; });
-
-  const accent = '#06B6D4';
-
-  // pump head at centre-top, radiator below
-  return (
-    <group ref={ref}>
-
-      {/* ── Pump head (Corsair square style with rounded corners) ── */}
-      <group position={[0, 0.55, 0]}>
-        {/* Main pump body */}
-        <mesh>
-          <boxGeometry args={[0.95, 0.95, 0.28]} />
-          <meshStandardMaterial color="#0c0c22" metalness={0.9} roughness={0.06} />
-        </mesh>
-        {/* Rounded corner pillars */}
-        {([[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]] as [number, number][]).map(([x, y], i) => (
-          <mesh key={i} position={[x, y, 0]}>
-            <cylinderGeometry args={[0.08, 0.08, 0.29, 16]} />
-            <meshStandardMaterial color="#0c0c22" metalness={0.9} roughness={0.06} />
-          </mesh>
-        ))}
-
-        {/* Top cap face */}
-        <mesh position={[0, 0, 0.142]}>
-          <boxGeometry args={[0.88, 0.88, 0.02]} />
-          <meshStandardMaterial color="#14143a" metalness={0.85} roughness={0.1} />
-        </mesh>
-
-        {/* Corsair logo hex ring */}
-        <mesh position={[0, 0, 0.154]}>
-          <torusGeometry args={[0.32, 0.028, 6, 6]} />
-          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={5} />
-        </mesh>
-        {/* Inner hex fill */}
-        <mesh position={[0, 0, 0.154]}>
-          <cylinderGeometry args={[0.28, 0.28, 0.01, 6]} />
-          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={2} metalness={0.7} roughness={0.2} />
-        </mesh>
-        {/* ARGB outer square ring */}
-        <mesh position={[0, 0, 0.16]}>
-          <torusGeometry args={[0.5, 0.025, 8, 4]} />
-          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={4} />
-        </mesh>
-
-        {/* Contact plate (copper bottom) */}
-        <mesh position={[0, 0, -0.147]}>
-          <boxGeometry args={[0.72, 0.72, 0.04]} />
-          <meshStandardMaterial color="#c8841c" metalness={0.95} roughness={0.04} />
-        </mesh>
-
-        {/* Tube connectors (left and right) */}
-        <mesh position={[-0.38, -0.55, 0]} rotation={[0.3, 0, Math.PI / 5]}>
-          <cylinderGeometry args={[0.07, 0.07, 0.95, 12]} />
-          <meshStandardMaterial color="#181830" metalness={0.5} roughness={0.3} />
-        </mesh>
-        <mesh position={[0.38, -0.55, 0]} rotation={[0.3, 0, -Math.PI / 5]}>
-          <cylinderGeometry args={[0.07, 0.07, 0.95, 12]} />
-          <meshStandardMaterial color="#181830" metalness={0.5} roughness={0.3} />
-        </mesh>
-      </group>
-
-      {/* ── 360mm Radiator ── */}
-      <group position={[0, -0.55, 0]}>
-        {/* Radiator block */}
-        <mesh>
-          <boxGeometry args={[2.0, 0.6, 0.55]} />
-          <meshStandardMaterial color="#0d0d1e" metalness={0.78} roughness={0.18} />
-        </mesh>
-        {/* Radiator fin rows (left edge) */}
-        {Array.from({ length: 14 }, (_, i) => i * 0.1 - 0.65).map((z, i) => (
-          <mesh key={i} position={[0, 0, z]}>
-            <boxGeometry args={[1.95, 0.52, 0.014]} />
-            <meshStandardMaterial color="#14142a" metalness={0.7} roughness={0.2} />
-          </mesh>
-        ))}
-        {/* End tanks */}
-        <mesh position={[-1.0, 0, 0]}>
-          <boxGeometry args={[0.06, 0.58, 0.54]} />
-          <meshStandardMaterial color="#1a1a30" metalness={0.8} roughness={0.15} />
-        </mesh>
-        <mesh position={[1.0, 0, 0]}>
-          <boxGeometry args={[0.06, 0.58, 0.54]} />
-          <meshStandardMaterial color="#1a1a30" metalness={0.8} roughness={0.15} />
-        </mesh>
-
-        {/* 3× Corsair RGB fans on radiator */}
-        <SpinFan pos={[-0.65, 0, 0.6]} accent={accent} speed={4.5} radius={0.36} />
-        <SpinFan pos={[0, 0, 0.6]} accent={accent} speed={4.8} radius={0.36} />
-        <SpinFan pos={[0.65, 0, 0.6]} accent={accent} speed={4.2} radius={0.36} />
-      </group>
-
-    </group>
-  );
-}
-
-// ─── Per-component 3D canvas ─────────────────────────────────────────────────
-
-type ModelKey = 'cpu' | 'gpu' | 'ram' | 'ssd' | 'psu' | 'cooler';
-
-const CAM_CONFIG: Record<ModelKey, { pos: [number, number, number]; fov: number }> = {
-  cpu:    { pos: [0.3, 1.4, 3.6],   fov: 46 },
-  gpu:    { pos: [0.2, 0.9, 4.8],   fov: 50 },
-  ram:    { pos: [0.3, 0.8, 4.7],   fov: 44 },
-  ssd:    { pos: [0.1, 0.9, 4.2],   fov: 46 },
-  psu:    { pos: [0.5, 1.2, 4.4],   fov: 50 },
-  cooler: { pos: [0.3, 0.5, 4.8],   fov: 52 },
+/** Ordre d'assemblage et fenêtre de scroll [start, end] de chaque pièce (0 → 1). */
+const STEPS: Record<PieceKey, { start: number; end: number }> = {
+  psu:    { start: 0.05, end: 0.19 },
+  cpu:    { start: 0.19, end: 0.33 },
+  ram:    { start: 0.33, end: 0.47 },
+  ssd:    { start: 0.47, end: 0.61 },
+  gpu:    { start: 0.61, end: 0.77 },
+  cooler: { start: 0.75, end: 0.92 },
 };
 
-function ComponentCanvas({ model, accent }: { model: ModelKey; accent: string }) {
-  const cfg = CAM_CONFIG[model];
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+/** Progression avec léger dépassement : la pièce s'enclenche dans son logement puis se cale. */
+function easeOutBack(t: number): number {
+  const c1 = 0.9;
+  const c3 = c1 + 1;
+  return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
+}
+
+function findNode(root: THREE.Object3D, name: string): THREE.Object3D | null {
+  let found: THREE.Object3D | null = null;
+  root.traverse((o) => { if (!found && o.name === name) found = o; });
+  return found;
+}
+
+interface Flight {
+  carrier: THREE.Group;
+  offset: THREE.Vector3;
+  tilt: THREE.Euler;
+}
+
+/**
+ * Boîtier + montage piloté par le scroll. Le GLB du boîtier contient chaque pièce
+ * à sa place exacte ; on glisse chaque pièce (avec ses câbles) dans un groupe
+ * « porte-pièce » que l'on décale hors cadre, puis on ramène le décalage à zéro
+ * quand la pièce doit s'emboîter.
+ */
+function CaseAssembly({ progress }: { progress: MotionValue<number> }) {
+  const def = GLB_MODELS.case;
+  const spin = useRef<THREE.Group>(null!);
+  const caseGltf = useLoader(GLTFLoader, def.url);
+  const cpuGltf = useLoader(GLTFLoader, GLB_MODELS.cpu.url);
+
+  const { kit, center, scale, rotors, flights } = useMemo(() => {
+    const cloned = caseGltf.scene.clone(true);
+    const box = new THREE.Box3().setFromObject(cloned);
+    const size = box.getSize(new THREE.Vector3());
+    const c = box.getCenter(new THREE.Vector3());
+    const diag = Math.hypot(size.x, size.z);
+    const s = Math.min(1.64 / Math.max(diag, 1e-6), 1.74 / Math.max(size.y, 1e-6));
+
+    const flights: Partial<Record<PieceKey, Flight>> = {};
+    const caseRoot = findNode(cloned, 'Boitier_LianLi_O11_Vision') ?? cloned;
+
+    const wrap = (
+      key: PieceKey,
+      names: string[],
+      offset: [number, number, number],
+      tilt: [number, number, number],
+    ) => {
+      const nodes = names.map((n) => findNode(cloned, n)).filter((n): n is THREE.Object3D => !!n);
+      if (!nodes.length) return;
+      const carrier = new THREE.Group();
+      carrier.name = `Porte_piece_${key}`;
+      carrier.visible = false;
+      nodes[0].parent!.add(carrier);
+      // add() conserve la transformée locale : à décalage nul, la pièce est exactement à sa place
+      for (const n of nodes) carrier.add(n);
+      flights[key] = { carrier, offset: new THREE.Vector3(...offset), tilt: new THREE.Euler(...tilt) };
+    };
+
+    // chaque pièce arrive du côté de sa carte (voir les positions des cartes plus bas)
+    wrap('psu', ['PSU_ROG_Thor_1000W', 'Faisceau_1', 'Faisceau_2', 'Faisceau_3', 'Faisceau_4'],
+      [-0.12, 0.95, 0.05], [0.1, 0, -0.12]);
+    wrap('ram', ['RAM_Corsair_Vengeance_RGB'], [0.5, 0.5, 0.22], [0, 0.12, 0.32]);
+    wrap('ssd', ['SSD_Samsung_990_PRO'], [0.62, 0.36, 0.08], [0, -0.12, 0.3]);
+    wrap('gpu', ['GPU_ROG_Astral_RTX_5090', 'Raccord_12V2x6'], [0.64, 0.52, 0.2], [0, 0.1, 0.26]);
+    wrap('cooler', ['Radiateur_360_lateral', 'Pompe_Galahad_II_LCD', 'Tuyau_A', 'Tuyau_B',
+      'Raccord_pompe_A', 'Raccord_pompe_B', 'Raccord_radiateur_A', 'Raccord_radiateur_B'],
+      [0.95, 0.24, 0.5], [0, 0.3, 0.07]);
+
+    // processeur : GLB à part, posé sur le socket (dos sur la carte mère, IHS vers la vitre +X)
+    {
+      const carrier = new THREE.Group();
+      carrier.name = 'Porte_piece_cpu';
+      carrier.visible = false;
+      const pose = new THREE.Group();
+      pose.applyMatrix4(new THREE.Matrix4()
+        .makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0))
+        .setPosition(-0.04145, 0.24, -0.14));
+      pose.add(cpuGltf.scene.clone(true));
+      carrier.add(pose);
+      caseRoot.add(carrier);
+      flights.cpu = { carrier, offset: new THREE.Vector3(0.8, 0.3, -0.22), tilt: new THREE.Euler(0.4, 0.25, 0.35) };
+    }
+
+    const r: THREE.Object3D[] = [];
+    cloned.traverse((o) => { if (o.name.startsWith('Rotor_')) r.push(o); });
+    return { kit: cloned, center: c, scale: s, rotors: r, flights };
+  }, [caseGltf, cpuGltf]);
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    for (let i = 0; i < rotors.length; i++) {
+      rotors[i].rotation.z = t * def.rotor * (0.88 + (i % 5) * 0.05);
+    }
+    // rotation pilotée par le scroll (et non par le temps) : la face vitrée du côté +X
+    // fait face à la caméra pendant que les pièces arrivent, quelle que soit la durée
+    const p = progress.get();
+    spin.current.rotation.y = def.phase + 0.45 - p * 0.62;
+    for (const key of Object.keys(flights) as PieceKey[]) {
+      const fl = flights[key];
+      if (!fl) continue;
+      const st = STEPS[key];
+      const s = st.start + 0.01;
+      // t^1,45 retarde le départ : la pièce entre dans le cadre pendant que la carte approche,
+      // puis s'enclenche (dépassement) juste quand la carte se fond dans le boîtier
+      const f = 1 - easeOutBack(Math.pow(clamp01((p - s) / (st.end - s)), 1.45));
+      fl.carrier.visible = p > s;
+      fl.carrier.position.copy(fl.offset).multiplyScalar(f);
+      fl.carrier.rotation.set(fl.tilt.x * f, fl.tilt.y * f, fl.tilt.z * f);
+    }
+  });
+
+  return (
+    <group ref={spin}>
+      <group scale={scale}>
+        <group position={[-center.x, -center.y, -center.z]}>
+          <primitive object={kit} />
+        </group>
+      </group>
+    </group>
+  );
+}
+
+// ─── Carte composant : canvas 3D ─────────────────────────────────────────────
+
+function ComponentCanvas({ model, accent }: { model: Exclude<ModelKey, 'case'>; accent: string }) {
+  const def = GLB_MODELS[model];
   return (
     <Canvas
       dpr={[1, 2]}
-      camera={{ fov: cfg.fov, position: cfg.pos }}
+      camera={{ fov: CAM_FOV, position: camPos(def.elev) }}
       style={{ background: 'transparent' }}
       gl={{ antialias: true, alpha: true }}
     >
-      <ambientLight intensity={0.18} />
-      <pointLight position={[-4, 4, 4]} intensity={3.0} color="#ffffff" />
-      <pointLight position={[3, -1, 3]} intensity={1.6} color={accent} />
-      <pointLight position={[0, 1, -3]} intensity={0.7} color="#818CF8" />
-      <pointLight position={[0, -2, 1]} intensity={0.4} color="#334" />
-      {model === 'cpu'    && <CPUModel />}
-      {model === 'gpu'    && <GPUModel />}
-      {model === 'ram'    && (
-        <Suspense fallback={null}>
-          <RamStage />
-          <RAMModel />
-        </Suspense>
-      )}
-      {model === 'ssd'    && <SSDModel />}
-      {model === 'psu'    && <PSUModel />}
-      {model === 'cooler' && <CoolerModel />}
+      <Suspense fallback={null}>
+        <StudioEnv intensity={1} />
+        <ambientLight intensity={0.2} />
+        <directionalLight position={[3, 5, 5]} intensity={1.5} color="#ffffff" />
+        <pointLight position={[2, -1, 3]} intensity={1.4} color={accent} />
+        <pointLight position={[0, 1, -3]} intensity={0.6} color="#818CF8" />
+        <GlbModel model={model} fillX={2.3} fillY={1.5} />
+      </Suspense>
     </Canvas>
   );
 }
 
-// ─── Component card ───────────────────────────────────────────────────────────
+/** Boîtier Lian Li O11 Vision au centre (cadre vertical) + pièces qui s'emboîtent au scroll. */
+function CaseCanvas({ progress }: { progress: MotionValue<number> }) {
+  const def = GLB_MODELS.case;
+  return (
+    <Canvas
+      dpr={[1, 2]}
+      camera={{ fov: CAM_FOV, position: camPos(def.elev) }}
+      style={{ background: 'transparent' }}
+      gl={{ antialias: true, alpha: true }}
+    >
+      <Suspense fallback={null}>
+        <StudioEnv intensity={1.05} />
+        <ambientLight intensity={0.22} />
+        <directionalLight position={[3, 5, 5]} intensity={1.5} color="#ffffff" />
+        <directionalLight position={[-4, 2, -3]} intensity={0.5} color="#8ea2ff" />
+        <CaseAssembly progress={progress} />
+      </Suspense>
+    </Canvas>
+  );
+}
+
+// ─── Cartes composants ───────────────────────────────────────────────────────
 
 interface CompProps {
   label: string;
   sub: string;
   accent: string;
-  model: ModelKey;
+  model: Exclude<ModelKey, 'case'>;
   x: MotionValue<number>;
   y: MotionValue<number>;
+  scale: MotionValue<number>;
   opacity: MotionValue<number>;
+  ready: boolean;
 }
 
-function Comp({ label, sub, accent, model, x, y, opacity }: CompProps) {
+function Comp({ label, sub, accent, model, x, y, scale, opacity, ready }: CompProps) {
   return (
     <motion.div
       className="l-xp-card"
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      style={{ x, y, opacity, '--card-accent': accent } as any}
+      style={{ x, y, scale, opacity, '--card-accent': accent } as any}
     >
       <div className="l-xp-card-img">
-        <ComponentCanvas model={model} accent={accent} />
+        {ready && <ComponentCanvas model={model} accent={accent} />}
       </div>
       <div className="l-xp-card-footer">
         <span className="l-xp-card-sub">{sub}</span>
@@ -719,44 +309,61 @@ function Comp({ label, sub, accent, model, x, y, opacity }: CompProps) {
   );
 }
 
-// ─── Section ──────────────────────────────────────────────────────────────────
+interface FlyingCompProps {
+  label: string;
+  sub: string;
+  accent: string;
+  model: Exclude<ModelKey, 'case'>;
+  /** position de départ (autour du boîtier) et point d'absorption dans le boîtier (px) */
+  from: [number, number];
+  to: [number, number];
+  start: number;
+  progress: MotionValue<number>;
+  ready: boolean;
+}
+
+/** Carte qui quitte sa place autour du boîtier et se fond dedans quand la pièce s'emboîte. */
+function FlyingComp({ from, to, start, progress, ...rest }: FlyingCompProps) {
+  const x = useTransform(progress, [start, start + 0.085], [from[0], to[0]]);
+  const y = useTransform(progress, [start, start + 0.085], [from[1], to[1]]);
+  const scale = useTransform(progress, [start + 0.015, start + 0.095], [1, 0.12]);
+  const opacity = useTransform(progress, [start + 0.035, start + 0.09], [1, 0]);
+  return <Comp {...rest} x={x} y={y} scale={scale} opacity={opacity} />;
+}
+
+// ─── Section ─────────────────────────────────────────────────────────────────
 
 export function PC3DSection() {
   const ref = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+
+  // Monte les 7 canvas WebGL (et charge les GLB) seulement à l'approche de la section
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || ready) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setReady(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setReady(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '800px 0px 0px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ready]);
 
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start start', 'end end'],
   });
 
-  const pcScale   = useTransform(scrollYProgress, [0, 0.08], [0.88, 1]);
-  const pcOpacity = useTransform(scrollYProgress, [0, 0.07], [0, 1]);
-
-  const cpuX = useTransform(scrollYProgress, [0.06, 0.22], [0, -320]);
-  const cpuY = useTransform(scrollYProgress, [0.06, 0.22], [0, -165]);
-  const cpuO = useTransform(scrollYProgress, [0.06, 0.18], [0, 1]);
-
-  const gpuX = useTransform(scrollYProgress, [0.13, 0.29], [0, 320]);
-  const gpuY = useTransform(scrollYProgress, [0.13, 0.29], [0, -165]);
-  const gpuO = useTransform(scrollYProgress, [0.13, 0.25], [0, 1]);
-
-  const ramX = useTransform(scrollYProgress, [0.22, 0.38], [0, -360]);
-  const ramY = useTransform(scrollYProgress, [0.22, 0.38], [0, 15]);
-  const ramO = useTransform(scrollYProgress, [0.22, 0.34], [0, 1]);
-
-  const ssdX = useTransform(scrollYProgress, [0.29, 0.45], [0, 360]);
-  const ssdY = useTransform(scrollYProgress, [0.29, 0.45], [0, 15]);
-  const ssdO = useTransform(scrollYProgress, [0.29, 0.41], [0, 1]);
-
-  const psuX = useTransform(scrollYProgress, [0.37, 0.53], [0, -295]);
-  const psuY = useTransform(scrollYProgress, [0.37, 0.53], [0, 190]);
-  const psuO = useTransform(scrollYProgress, [0.37, 0.49], [0, 1]);
-
-  const coolerX = useTransform(scrollYProgress, [0.44, 0.60], [0, 295]);
-  const coolerY = useTransform(scrollYProgress, [0.44, 0.60], [0, 190]);
-  const coolerO = useTransform(scrollYProgress, [0.44, 0.56], [0, 1]);
-
-  const hintOpacity = useTransform(scrollYProgress, [0, 0.04, 0.12], [1, 1, 0]);
+  const hintOpacity = useTransform(scrollYProgress, [0, 0.03, 0.06], [1, 1, 0]);
 
   return (
     <div ref={ref} data-l-section="section-3d" className="l-xp-wrap">
@@ -767,47 +374,48 @@ export function PC3DSection() {
             <span className="l-xp-eyebrow-dot" aria-hidden="true" />
             Architecture PC
           </p>
-          <h2 className="l-xp-title">Explore chaque composant.</h2>
+          <h2 className="l-xp-title">Assemble ton PC, pièce par pièce.</h2>
         </header>
 
         <div className="l-xp-scene">
 
-          {/* Full RGB PC build — centre fixe */}
-          <motion.div className="l-xp-pc" style={{ scale: pcScale, opacity: pcOpacity }}>
+          {/* Boîtier Lian Li O11 Vision (vitrine 3D du build) — centre fixe */}
+          <div className="l-xp-pc">
             <div className="l-xp-pc-glow" aria-hidden="true" />
-            <Image
-              src="/images/pc-aquarium.jpg"
-              alt="Build PC Corsair RGB — Gigabyte mobo, ASUS GPU, AIO 360mm"
-              width={560}
-              height={700}
-              priority
-              className="l-xp-pc-img"
-            />
-          </motion.div>
+            <div className="l-xp-pc-model">
+              {ready && <CaseCanvas progress={scrollYProgress} />}
+            </div>
+          </div>
 
-          {/* Intel Core i9 */}
-          <Comp x={cpuX} y={cpuY} opacity={cpuO}
-            label="Processeur" sub="CPU · Intel Core i9" accent="#818CF8" model="cpu" />
-          {/* ASUS ROG GPU */}
-          <Comp x={gpuX} y={gpuY} opacity={gpuO}
-            label="Carte graphique" sub="GPU · ASUS ROG Strix" accent="#6366F1" model="gpu" />
+          {/* ASUS ROG Thor 1000W Platinum II */}
+          <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.psu.start}
+            from={[-295, 190]} to={[30, 30]}
+            label="Alimentation" sub="PSU · ASUS ROG Thor 1000W" accent="#F59E0B" model="psu" />
+          {/* AMD Ryzen 7 9800X3D */}
+          <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.cpu.start}
+            from={[-320, -165]} to={[30, -20]}
+            label="Processeur" sub="CPU · AMD Ryzen 7 9800X3D" accent="#818CF8" model="cpu" />
           {/* Corsair Vengeance RGB RAM */}
-          <Comp x={ramX} y={ramY} opacity={ramO}
+          <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.ram.start}
+            from={[-360, 15]} to={[30, 0]}
             label="Mémoire vive" sub="RAM · Corsair Vengeance RGB" accent="#818CF8" model="ram" />
-          {/* Samsung 980 Pro */}
-          <Comp x={ssdX} y={ssdY} opacity={ssdO}
-            label="Stockage NVMe" sub="SSD · Samsung 980 Pro" accent="#10B981" model="ssd" />
-          {/* Corsair RM PSU */}
-          <Comp x={psuX} y={psuY} opacity={psuO}
-            label="Alimentation" sub="PSU · Corsair RM750x" accent="#F59E0B" model="psu" />
-          {/* Corsair iCUE H150i AIO */}
-          <Comp x={coolerX} y={coolerY} opacity={coolerO}
-            label="Refroidissement" sub="AIO · Corsair iCUE H150i" accent="#06B6D4" model="cooler" />
+          {/* Samsung 990 PRO with Heatsink */}
+          <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.ssd.start}
+            from={[360, 15]} to={[-30, 0]}
+            label="Stockage NVMe" sub="SSD · Samsung 990 PRO 2TB" accent="#10B981" model="ssd" />
+          {/* ASUS ROG Astral RTX 5090 */}
+          <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.gpu.start}
+            from={[320, -165]} to={[-30, -20]}
+            label="Carte graphique" sub="GPU · ASUS ROG Astral RTX 5090" accent="#6366F1" model="gpu" />
+          {/* Lian Li Galahad II LCD 360 SL-INF */}
+          <FlyingComp progress={scrollYProgress} ready={ready} start={STEPS.cooler.start}
+            from={[295, 190]} to={[-30, 30]}
+            label="Refroidissement" sub="AIO · Lian Li Galahad II LCD 360" accent="#06B6D4" model="cooler" />
 
         </div>
 
         <motion.p className="l-xp-scroll-hint" style={{ opacity: hintOpacity }}>
-          ↓ scroll pour explorer
+          ↓ scroll pour assembler le PC
         </motion.p>
 
       </div>
