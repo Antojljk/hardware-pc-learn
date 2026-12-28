@@ -110,12 +110,13 @@ const STEPS: Record<PieceKey, { start: number; end: number }> = {
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-/** Progression avec léger dépassement : la pièce s'enclenche dans son logement puis se cale. */
-function easeOutBack(t: number): number {
-  const c1 = 0.9;
-  const c3 = c1 + 1;
-  return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
+/** Progression douce (départ et arrivée sans à-coup), sans dépassement : la pièce se cale pile à sa place. */
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 }
+
+/** Durée du glissement d'une pièce dans son logement (en fraction de scroll). */
+const SLIDE = 0.1;
 
 function findNode(root: THREE.Object3D, name: string): THREE.Object3D | null {
   let found: THREE.Object3D | null = null;
@@ -169,15 +170,17 @@ function CaseAssembly({ progress }: { progress: MotionValue<number> }) {
       flights[key] = { carrier, offset: new THREE.Vector3(...offset), tilt: new THREE.Euler(...tilt) };
     };
 
-    // chaque pièce arrive du côté de sa carte (voir les positions des cartes plus bas)
+    // Chaque pièce glisse droit dans son logement depuis le côté vitré (+X), sauf
+    // l'alimentation qui entre par la façade (+Z) dans la 2ᵉ chambre. Aucune inclinaison :
+    // la pièce reste orientée comme dans le PC fini et se cale exactement à sa place.
     wrap('psu', ['PSU_ROG_Thor_1000W', 'Faisceau_1', 'Faisceau_2', 'Faisceau_3', 'Faisceau_4'],
-      [-0.12, 0.95, 0.05], [0.1, 0, -0.12]);
-    wrap('ram', ['RAM_Corsair_Vengeance_RGB'], [0.5, 0.5, 0.22], [0, 0.12, 0.32]);
-    wrap('ssd', ['SSD_Samsung_990_PRO'], [0.62, 0.36, 0.08], [0, -0.12, 0.3]);
-    wrap('gpu', ['GPU_ROG_Astral_RTX_5090', 'Raccord_12V2x6'], [0.64, 0.52, 0.2], [0, 0.1, 0.26]);
+      [0, 0, 0.5], [0, 0, 0]);
+    wrap('ram', ['RAM_Corsair_Vengeance_RGB'], [0.28, 0, 0], [0, 0, 0]);
+    wrap('ssd', ['SSD_Samsung_990_PRO'], [0.28, 0, 0], [0, 0, 0]);
+    wrap('gpu', ['GPU_ROG_Astral_RTX_5090', 'Raccord_12V2x6', 'Cable_12V2x6'], [0.3, 0, 0], [0, 0, 0]);
     wrap('cooler', ['Radiateur_360_lateral', 'Pompe_Galahad_II_LCD', 'Tuyau_A', 'Tuyau_B',
       'Raccord_pompe_A', 'Raccord_pompe_B', 'Raccord_radiateur_A', 'Raccord_radiateur_B'],
-      [0.95, 0.24, 0.5], [0, 0.3, 0.07]);
+      [0.3, 0, 0], [0, 0, 0]);
 
     // processeur : GLB à part, posé sur le socket (dos sur la carte mère, IHS vers la vitre +X)
     {
@@ -191,7 +194,7 @@ function CaseAssembly({ progress }: { progress: MotionValue<number> }) {
       pose.add(cpuGltf.scene.clone(true));
       carrier.add(pose);
       caseRoot.add(carrier);
-      flights.cpu = { carrier, offset: new THREE.Vector3(0.8, 0.3, -0.22), tilt: new THREE.Euler(0.4, 0.25, 0.35) };
+      flights.cpu = { carrier, offset: new THREE.Vector3(0.3, 0, 0), tilt: new THREE.Euler(0, 0, 0) };
     }
 
     const r: THREE.Object3D[] = [];
@@ -212,11 +215,10 @@ function CaseAssembly({ progress }: { progress: MotionValue<number> }) {
       const fl = flights[key];
       if (!fl) continue;
       const st = STEPS[key];
-      const s = st.start + 0.01;
-      // t^1,45 retarde le départ : la pièce entre dans le cadre pendant que la carte approche,
-      // puis s'enclenche (dépassement) juste quand la carte se fond dans le boîtier
-      const f = 1 - easeOutBack(Math.pow(clamp01((p - s) / (st.end - s)), 1.45));
-      fl.carrier.visible = p > s;
+      // la pièce part quand sa carte quitte sa place et se cale dans son logement
+      // (décalage exactement nul) juste au moment où la carte se fond dans le boîtier
+      const f = 1 - easeInOutCubic(clamp01((p - st.start - 0.01) / SLIDE));
+      fl.carrier.visible = p > st.start + 0.005;
       fl.carrier.position.copy(fl.offset).multiplyScalar(f);
       fl.carrier.rotation.set(fl.tilt.x * f, fl.tilt.y * f, fl.tilt.z * f);
     }

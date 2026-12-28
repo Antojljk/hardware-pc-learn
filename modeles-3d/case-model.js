@@ -19,21 +19,25 @@
 
    Contenu (montage réel type O11 Vision, 2 chambres) :
    - 8 × UNI FAN SL-INFINITY 120 (sl-inf-fan.js) : 3 sur le radiateur du
-     support latéral avant (face +X, visibles à travers la vitre), 3 sur le
-     berceau du fond (souffle vers le haut), 2 à l'arrière (extraction) ;
+     support latéral (face +X, visibles à travers la vitre), 3 sur le
+     berceau du fond (souffle vers le haut), 2 à l'arrière (extraction,
+     face miroir vers l'extérieur) ;
    - watercooling Galahad II LCD 360 (cooler-model.js) : radiateur 400 mm
-     vertical à l'avant côté vitre, 3 ventilateurs devant, bloc pompe sur le
-     socket avec écran « CPU 58 °C » et bandes ARGB, 2 tuyaux tressés vers le
-     haut du radiateur ;
+     vertical monté contre le plateau carte mère dans la découpe du support
+     latéral (z 111..235), 3 ventilateurs face vitre, bloc pompe sur le
+     socket avec écran « CPU 58 °C » et bandes ARGB, 2 tuyaux tressés vers
+     le bas du réservoir haut du radiateur ;
    - carte mère ATX (texture PCB, socket AM5, VRM, fentes DIMM/PCIe, cache
      E/S, chipset, connecteurs 24-pin / 8-pin) + SSD Samsung 990 PRO dans
      l'emplacement M.2_1, juste au-dessus de la carte graphique ;
    - carte graphique ASUS ROG Astral RTX 5090 (gpu-model.js), montée à
-     l'horizontale dans la fente x16, équerre à l'arrière, dos vers le haut,
+     l'horizontale dans la fente x16 (doigts dorés dans le connecteur),
+     équerre à l'arrière dans les 4 équerres PCIe du haut, dos vers le haut,
      arête ARGB vers la vitre ;
    - kit mémoire Corsair Vengeance RGB (ram-model.js) dans les fentes ;
    - alimentation ROG Thor 1000W (psu-model.js) debout dans la 2ᵉ chambre,
-     face AC vers l'arrière, panneau d'affichage vers le haut ;
+     face AC vers l'arrière, panneau d'affichage vers le haut, cage disques
+     au-dessus ;
    - faisceaux tressés 24-pin, 8-pin EPS et 12V-2x6 vers les passe-câbles,
      cage disques et câbles d'alimentation dans la 2ᵉ chambre ;
    - bandeau d'E/S façade (bouton power, USB, audio) en bas à droite.
@@ -528,9 +532,7 @@ export async function createCaseModel() {
 
   // grilles nid-d'abeille
   const matHoneyFan = new THREE.MeshStandardMaterial({ map: tex(makeHoneyCanvas(240, 240, 20, 3)), metalness: 0.45, roughness: 0.5 });
-  const matHoneyPsu = new THREE.MeshStandardMaterial({ map: tex(makeHoneyCanvas(256, 150, 24, 5)), metalness: 0.45, roughness: 0.5 });
-  const matHoneyVentR = new THREE.MeshStandardMaterial({ map: tex(makeHoneyCanvas(112, 176, 10, 6)), metalness: 0.45, roughness: 0.5 });
-  const matHoneyVentE = new THREE.MeshStandardMaterial({ map: tex(makeHoneyCanvas(56, 392, 5, 8)), metalness: 0.45, roughness: 0.5 });
+  const matHoneyPsu = new THREE.MeshStandardMaterial({ map: tex(makeHoneyCanvas(150, 256, 12, 5)), metalness: 0.45, roughness: 0.5 });
 
   const matMobo = new THREE.MeshStandardMaterial({ map: tex(makeMoboTexture()), metalness: 0.3, roughness: 0.52 });
   const matPcb = new THREE.MeshStandardMaterial({ color: 0x0c0e11, metalness: 0.25, roughness: 0.58 });
@@ -646,13 +648,14 @@ export async function createCaseModel() {
     rear.name = 'Panneau_arriere';
     root.add(rear);
 
-    // Repères des découpes (mm)
-    const fanA = { x: 30, y: 372.1, r: 57 };   // ventilateur arrière haut
-    const fanB = { x: 30, y: 250.0, r: 57 };   // ventilateur arrière bas
-    const io = { x: -88, y: 382, w: 87, h: 87, r: 6 };      // ouverture E/S carte mère
-    const psu = { x: -57, y: 86, w: 149, h: 87, r: 4 };     // ouverture alimentation
-    const ventR = { x: 66, y: 98, w: 67, h: 105, r: 4 };    // ouïe basse
-    const ventE = { x: 125, y: 296, w: 33, h: 263, r: 4 };  // ouïe verticale côté vitre
+    // Repères des découpes (mm), alignés sur le contenu : carte mère (E/S à x −41..+1,
+    // y 185..331), carte graphique en 4 slots (y 79..159), alimentation debout dans la
+    // 2ᵉ chambre (x −136..−50, y 31..184), 2 ventilateurs arrière côté vitre.
+    const fanA = { x: 70, y: 372.1, r: 57 };   // ventilateur arrière haut
+    const fanB = { x: 70, y: 250.0, r: 57 };   // ventilateur arrière bas
+    const io = { x: -21, y: 258, w: 44, h: 146, r: 4 };     // ouverture E/S carte mère
+    const psu = { x: -93, y: 107.5, w: 90, h: 154, r: 4 };  // ouverture alimentation
+    const slotY = [148.6, 128.3, 108.0, 87.7, 67.4, 47.0]; // 6 équerres PCIe (la CG en occupe 4 en haut)
 
     // Tôle pliée ajourée (extrusion avec trous réels, bords chanfreinés)
     const plate = roundRectShape(0, 245.75, 303, 436.5, 3); // + biseau 0,5 → 304 × 437,5
@@ -660,8 +663,6 @@ export async function createCaseModel() {
     plate.holes.push(circleHole(fanB.x, fanB.y, fanB.r, 40));
     plate.holes.push(roundRectHole(io.x, io.y, io.w, io.h, io.r));
     plate.holes.push(roundRectHole(psu.x, psu.y, psu.w, psu.h, psu.r));
-    plate.holes.push(roundRectHole(ventR.x, ventR.y, ventR.w, ventR.h, ventR.r));
-    plate.holes.push(roundRectHole(ventE.x, ventE.y, ventE.w, ventE.h, ventE.r));
     const plateGeo = extrudeC(plate, 2.6, 0.5, 0.5, 2, 18);
     plateGeo.translate(0, 0, -238.2 * MM); // face extérieure à z = −240,0
     add(plateGeo, [matRearPlate, matSteelMid], 'Tole_arriere', rear);
@@ -694,45 +695,49 @@ export async function createCaseModel() {
     }
     add(mergeGeometries(rings, false), matSteelMid, 'Lunettes_arriere', rear);
 
-    // Grilles des ouïes et de l'alimentation (planes, en retrait)
+    // Grille de l'alimentation (plane, en retrait)
     addPlane(psu.w + 2, psu.h + 2, matHoneyPsu, psu.x, psu.y, zBack, 0, Math.PI, 0, 'Grille_alim', rear);
-    addPlane(ventR.w + 2, ventR.h + 2, matHoneyVentR, ventR.x, ventR.y, zBack, 0, Math.PI, 0, 'Ouie_basse', rear);
-    addPlane(ventE.w + 2, ventE.h + 2, matHoneyVentE, ventE.x, ventE.y, zBack, 0, Math.PI, 0, 'Ouie_verticale', rear);
 
-    // Cavité E/S : fond sombre + connecteurs en relief
+    // Cavité E/S : fond sombre + connecteurs en relief (colonne dans la découpe 44 × 146)
     add(cbox(io.w, io.h, 1.2, io.x, io.y, -238.2), matVoid, 'E/S_fond', rear);
     {
-      const ports = [];
-      for (const dx of [0, 18]) ports.push(cbox(13, 17, 3, io.x - 27 + dx, io.y + 16, -239.2));
-      ports.push(cbox(10, 4.6, 2.6, io.x - 27, io.y - 10, -239.2));
-      ports.push(cbox(16, 7, 2.6, io.x - 6, io.y - 10, -239.2));
-      ports.push(cbox(17, 16, 3, io.x - 27, io.y - 27, -239.2));
-      ports.push(cbox(34, 8, 2.4, io.x + 16, io.y - 27, -239.2));
-      ports.push(cbox(34, 8, 2.4, io.x + 16, io.y + 16, -239.2));
+      const ports = [], blues = [];
+      // 2 × 2 USB-A (haut)
+      for (const dy of [56, 36]) for (const dx of [-10.5, 10.5]) {
+        ports.push(cbox(15, 8, 3, io.x + dx, io.y + dy, -239.2));
+        blues.push(cbox(12, 3.4, 1.0, io.x + dx, io.y + dy, -240.75));
+      }
+      // USB-C
+      ports.push(cbox(16, 6, 2.6, io.x, io.y + 16, -239.2));
+      blues.push(cbox(12, 2.2, 1.0, io.x, io.y + 16, -240.6));
+      // RJ45
+      ports.push(cbox(18, 16, 3, io.x, io.y - 4, -239.2));
+      // 2 jacks audio
+      for (const dx of [-10, 10]) ports.push(cylZ(5.6, 2.6, io.x + dx, io.y - 26, -239.2, 12));
+      // 2 ports en bas (USB-A / USB-C)
+      ports.push(cbox(15, 8, 2.6, io.x, io.y - 44, -239.2));
+      blues.push(cbox(12, 3.2, 1.0, io.x, io.y - 44, -240.6));
+      ports.push(cbox(15, 8, 2.6, io.x, io.y - 60, -239.2));
       add(mergeGeometries(ports, false), matGrip, 'E/S_connecteurs', rear);
-      const blues = [];
-      for (const dx of [0, 18]) blues.push(cbox(9, 2.4, 1.0, io.x - 27 + dx, io.y + 16, -240.75));
-      blues.push(cbox(20, 2.2, 1.0, io.x + 16, io.y + 16, -240.5));
       add(mergeGeometries(blues, false), matPortBlue, 'E/S_languettes', rear);
     }
 
-    // 6+1 équerres PCIe (reliefs arrondis, les 3 du haut ajourées)
+    // 6 équerres PCIe (reliefs arrondis) — la carte graphique occupe les 4 emplacements du haut
     {
       const brackets = [], cutouts = [], screws = [];
-      const x0 = -134, w = 100, hSlot = 16.4, pitch = 20.4, yTop = 320.4;
-      for (let i = 0; i < 7; i++) {
-        const yc = yTop - i * pitch;
+      const x0 = -46, w = 140, hSlot = 16.4;
+      slotY.forEach((yc, i) => {
         brackets.push(rbox(w, hSlot, 2.2, 0.9, x0 + w / 2, yc, -240.5));
-        if (i < 3) {
-          for (const cx of [-124, -106, -88]) cutouts.push(cbox(14, 6.6, 0.7, cx, yc, -241.62));
+        if (i >= 4) {
+          for (const cx of [-34, -16, 2]) cutouts.push(cbox(14, 6.6, 0.7, cx, yc, -241.62));
         }
         screws.push(cylZ(2.7, 1.6, x0 + w - 8, yc, -241.9, 12));
-      }
+      });
       add(mergeGeometries(brackets, false), matSteelMid, 'Equerres_PCIe', rear);
       add(mergeGeometries(cutouts, false), matVoid, 'Equerres_ajourees', rear);
       add(mergeGeometries(screws, false), matScrew, 'Vis_equerres', rear);
       // petite vis centrale de l'équerre x16 (carte graphique)
-      add(cylZ(2.4, 1.6, x0 + w - 8, 320.4, -242.6, 12), matScrew, 'Vis_GPU', rear);
+      add(cylZ(2.4, 1.6, x0 + w - 8, slotY[0], -242.6, 12), matScrew, 'Vis_GPU', rear);
     }
 
     // Vis à main moletées (4 coins)
@@ -794,42 +799,45 @@ export async function createCaseModel() {
     const fan = createSlInfFan({ theme, name });
     fan.position.set(pos[0] * MM, pos[1] * MM, pos[2] * MM);
     if (rot === 'up') fan.rotation.x = -Math.PI / 2;
+    // arrière : extraction, la face miroir regarde l'extérieur (−Z), le dos vers l'intérieur
+    if (rot === 'rear') fan.rotation.y = Math.PI;
     root.add(fan);
     return fan;
   }
   // berceau du fond (face +Y) : 3 ventilateurs le long de la profondeur, posés sur les rails
   [-124, 0, 124].forEach((z, i) => addFan([40, 46.7, z], 'up', [3, 4, 0][i], `Case_Bas${i + 1}`));
-  // panneau arrière (face +Z) : 2 ventilateurs superposés
-  [250, 372.1].forEach((y, i) => addFan([30, y, -224.5], null, [1, 2][i], `Case_Arriere${i + 1}`));
+  // panneau arrière (face −Z, extraction) : 2 ventilateurs superposés, côté vitré
+  [250, 372.1].forEach((y, i) => addFan([70, y, -224.5], 'rear', [1, 2][i], `Case_Arriere${i + 1}`));
 
   /* ===================== 6. Watercooling Galahad II LCD 360 (support latéral) =====================
      Montage O11 Vision : radiateur vertical à l'avant, 3 SL-INFINITY face à la vitre (+X). */
   {
     const rad = await createCoolerRadiator();
     rad.name = 'Radiateur_360_lateral';
+    // Support latéral du O11 Vision : radiateur contre le plateau carte mère, à l'avant
+    // de la chambre principale, les 3 ventilateurs face à la vitre (+X).
     // local X (longueur) → +Y ; local Y (hauteur du radiateur) → +Z ; local Z (ventilateurs) → +X
     setBasis(rad, [0, 1, 0], [0, 0, 1], [1, 0, 0]);
-    rad.position.set(106.5 * MM, 242 * MM, 111.5 * MM);
+    rad.position.set(-22.5 * MM, 260.5 * MM, 111.5 * MM);
     root.add(rad);
-    // équerres du support latéral (haut et bas)
+    // pattes du support latéral (haut et bas, entre le plateau et le radiateur)
     add(mergeGeometries([
-      rbox(6, 8, 130, 1.6, 106.5, 38.5, 175),
-      rbox(6, 8, 130, 1.6, 106.5, 446.5, 175),
+      rbox(18, 8, 60, 1.4, -36, 63, 165),
+      rbox(18, 8, 60, 1.4, -36, 456, 165),
     ], false), matFrame, 'Supports_radiateur_lateral');
   }
 
   /* ===================== 7. Cloison carte mère + carte mère ===================== */
-  add(rbox(3, 374, 470, 1.2, -45, 217, 0), matTray, 'Plateau_carte_mere');
-  // passe-câbles caoutchouc du plateau : 2 verticaux côté façade + 2 horizontaux en haut
+  // Plateau carte mère percé de la découpe du support latéral (z 98..213,5 ; y 60,5..400)
+  add(mergeGeometries([
+    rbox(3, 374, 331.5, 1.2, -45, 217, -67.75),      // partie arrière (z −233,5..98)
+    rbox(3, 374, 21.5, 1.2, -45, 217, 224.25),       // montant avant (z 213,5..235)
+    rbox(3, 30.5, 115.5, 1.2, -45, 45.25, 155.75),   // traverse basse (y 30..60,5)
+    rbox(3, 4, 115.5, 1.2, -45, 402, 155.75),        // traverse haute (y 400..404)
+  ], false), matTray, 'Plateau_carte_mere');
+  // passe-câbles caoutchouc du plateau : 2 horizontaux au-dessus de la carte mère
   {
     const grommets = [], holes = [];
-    for (const yc of [118, 288]) {
-      const g = extrudeC(rrFrameShape(0, 0, 28.8, 84.8, 8, 19.8, 75.8, 5.5), 1.6, 0.6, 0.6, 2, 8);
-      g.rotateY(Math.PI / 2);
-      g.translate(-42.9 * MM, yc * MM, 210 * MM);
-      grommets.push(g);
-      holes.push(cbox(0.4, 77, 22, -43.15, yc, 210));
-    }
     for (const zc of [-100, 15]) {
       const g = extrudeC(rrFrameShape(0, 0, 92, 30, 8, 84, 22, 5), 1.6, 0.6, 0.6, 2, 8);
       g.rotateY(Math.PI / 2);
@@ -851,8 +859,8 @@ export async function createCaseModel() {
   }
   // dissipateur VRM, cache E/S arrière, dissipateur chipset
   add(rbox(9, 26, 56, 1.6, -37.5, 322, -122), matFinsBlock, 'Dissipateur_VRM');
-  add(rbox(15, 140, 28, 2.2, -34, 258, -197), matShroud, 'Cache_IO');
-  add(rbox(15.8, 3.2, 28.8, 1.2, -34, 300, -197), matSteelMid, 'Cache_IO_lisere');
+  add(rbox(42, 140, 28, 2.2, -20.5, 258, -197), matShroud, 'Cache_IO');
+  add(rbox(42.8, 3.2, 28.8, 1.2, -20.5, 300, -197), matSteelMid, 'Cache_IO_lisere');
   add(rbox(7, 34, 44, 2.2, -38.2, 121, 3), matFinsBlock, 'Dissipateur_chipset');
   // fentes PCIe (plastique) — x16 sous la carte graphique
   add(cbox(4, 7, 90, -40.2, 128, -161), matGrip, 'Fente_PCIe_x16');
@@ -910,16 +918,17 @@ export async function createCaseModel() {
   addCollar([-16.1, 275, -134.3], [-16.1, 289, -134.3], 8.0, 16, 'Raccord_pompe_A');
   addCollar([-16.1, 275, -153.7], [-16.1, 289, -153.7], 8.0, 16, 'Raccord_pompe_B');
   addTube([
-    [-16.1, 284, -134.3], [-12, 324, -124], [10, 360, -80], [40, 394, -22],
-    [68, 418, 44], [88, 427, 104], [98, 428, 130], [100, 427, 140],
+    [-16.1, 284, -134.3], [-15, 316, -128], [-9, 356, -112], [-2, 396, -86],
+    [2, 424, -46], [0, 440, 4], [-6, 444, 44], [-11, 444, 78], [-12.9, 448, 96], [-12.9, 452, 104],
   ], 'Tuyau_A');
   addTube([
-    [-16.1, 284, -153.7], [-8, 310, -160], [14, 348, -128], [46, 386, -70],
-    [76, 414, -6], [94, 426, 60], [99, 428, 116], [100, 427, 164],
+    [-16.1, 284, -153.7], [-18, 314, -152], [-14, 354, -142], [-6, 394, -118],
+    [-2, 422, -82], [-4, 438, -34], [-10, 447, 16], [-20, 453, 54], [-30, 454, 82],
+    [-32.1, 452, 98], [-32.1, 452, 104],
   ], 'Tuyau_B');
-  // raccords sous le caisson haut du radiateur latéral
-  addCollar([100, 426, 140], [100, 434, 140], 8.2, 14, 'Raccord_radiateur_A');
-  addCollar([100, 426, 164], [100, 434, 164], 8.2, 14, 'Raccord_radiateur_B');
+  // raccords sur la face arrière du réservoir haut du radiateur latéral (côté chambre)
+  addCollar([-12.9, 452, 118], [-12.9, 452, 100], 8.2, 18, 'Raccord_radiateur_A');
+  addCollar([-32.1, 452, 118], [-32.1, 452, 100], 8.2, 18, 'Raccord_radiateur_B');
 
   /* ===================== 11. Carte graphique ROG Astral RTX 5090 ===================== */
   {
@@ -946,13 +955,9 @@ export async function createCaseModel() {
     gpu.scale.x = -1;
     // local X (longueur) → +Z ; local Y (arête ARGB) → +X (vers la vitre) ; local Z (ventilos) → −Y
     setBasis(gpu, [0, 0, -1], [1, 0, 0], [0, -1, 0]);
-    gpu.position.set(37.5 * MM, 120 * MM, -57 * MM);
+    // doigts dorés dans la fente x16 : la carte est enfoncée dans son connecteur
+    gpu.position.set(20 * MM, 120 * MM, -57 * MM);
     root.add(gpu);
-    // support anti-affaissement (sur le rail du berceau, sous l'avant de la carte)
-    add(mergeGeometries([
-      rbox(9, 47, 11, 2.0, 103, 57.5, 96),
-      rbox(20, 4, 16, 1.4, 103, 83, 96),
-    ], false), matGrip, 'Support_GPU');
   }
 
   /* ===================== 12. Mémoire Corsair Vengeance RGB ===================== */
@@ -978,32 +983,32 @@ export async function createCaseModel() {
 
   /* ===================== 14. Cage disques + faisceaux de câbles (2ᵉ chambre) ===================== */
   {
-    // cage HDD/SSD au fond de la 2ᵉ chambre, contre la façade
-    add(rbox(86, 86, 116, 3, -96, 75, 78), matSteel, 'Cage_disques');
+    // cage HDD/SSD au-dessus de l'alimentation, dans la 2ᵉ chambre
+    add(rbox(86, 86, 116, 3, -96, 276, -148), matSteel, 'Cage_disques');
     add(mergeGeometries([
-      rbox(80, 32, 3, 1.2, -96, 55, 137.5),
-      rbox(80, 32, 3, 1.2, -96, 93, 137.5),
+      rbox(80, 32, 3, 1.2, -96, 256, -88.5),
+      rbox(80, 32, 3, 1.2, -96, 294, -88.5),
     ], false), matSteelMid, 'Tiroirs_disques');
     add(mergeGeometries([
-      rbox(10, 18, 6, 1.2, -96, 55, 141.5),
-      rbox(10, 18, 6, 1.2, -96, 93, 141.5),
+      rbox(10, 18, 6, 1.2, -96, 256, -84.5),
+      rbox(10, 18, 6, 1.2, -96, 294, -84.5),
     ], false), matGrip, 'Poignees_disques');
-    // câbles d'alimentation qui remontent du panneau modulaire du PSU
+    // câbles d'alimentation qui remontent du panneau modulaire du PSU vers le passe-câble haut
     const cables = [
-      [[-122, 58, -41.5], [-122, 84, -24], [-112, 200, 30], [-92, 300, 96], [-60, 328, 140], [-46.8, 330, 140]],
-      [[-108, 95, -41.5], [-106, 126, -20], [-96, 230, 50], [-76, 316, 112], [-56, 342, 132], [-46.8, 344, 132]],
-      [[-92, 132, -41.5], [-88, 166, -16], [-78, 262, 72], [-62, 330, 120], [-53, 350, 124], [-46.8, 352, 124]],
-      [[-76, 166, -41.5], [-70, 196, -12], [-60, 290, 90], [-53, 338, 128], [-49, 354, 122], [-46.8, 356, 122]],
+      [[-122, 58, -41.5], [-122, 84, -24], [-114, 190, 30], [-96, 290, 90], [-66, 348, 44], [-46.8, 372, 22]],
+      [[-108, 95, -41.5], [-106, 126, -20], [-98, 216, 50], [-82, 306, 104], [-60, 358, 34], [-46.8, 378, 18]],
+      [[-92, 132, -41.5], [-88, 166, -16], [-80, 250, 72], [-68, 322, 100], [-56, 364, 26], [-46.8, 380, 12]],
+      [[-76, 166, -41.5], [-70, 196, -12], [-62, 272, 86], [-58, 330, 84], [-52, 360, 18], [-46.8, 376, 8]],
     ];
     cables.forEach((pts, i) => addTube(pts, `Faisceau_${i + 1}`, 5.0));
   }
 
   /* ===================== 15. Faisceaux 24-pin, 8-pin EPS et 12V-2x6 ===================== */
-  // 24-pin : connecteur de la carte mère → passe-câble vertical côté façade
+  // 24-pin : connecteur de la carte mère → passe-câble horizontal du haut (z 15)
   addCollar([-32.5, 231, 67], [-26.5, 231, 67], 5.8, 12, 'Raccord_24pin');
   addTube([
-    [-25, 231, 68], [-22, 234, 86], [-6, 240, 128], [8, 248, 168],
-    [-6, 258, 198], [-26, 268, 210], [-43, 271, 210],
+    [-25, 231, 68], [-20, 240, 74], [-17, 268, 78], [-16, 306, 74],
+    [-20, 344, 54], [-30, 368, 30], [-43, 374, 22],
   ], 'Cable_24pin', 5.4);
   // 8-pin EPS : coin haut de la carte mère → passe-câble horizontal du haut
   addCollar([-32.5, 331, -166], [-26.5, 331, -166], 5.2, 10, 'Raccord_8pin');
@@ -1011,11 +1016,11 @@ export async function createCaseModel() {
     [-26, 331, -167], [-20, 342, -172], [-14, 362, -160], [-16, 374, -134],
     [-30, 377, -112], [-44, 377, -102],
   ], 'Cable_8pin_EPS', 4.2);
-  // 12V-2x6 : connecteur de la carte graphique → passe-câble vertical côté façade
-  addCollar([109, 128, 39], [117, 128, 39], 7.2, 16, 'Raccord_12V2x6');
+  // 12V-2x6 : connecteur de la carte graphique → passe-câble horizontal du haut (z 15)
+  addCollar([91.5, 128, 39], [99.5, 128, 39], 7.2, 16, 'Raccord_12V2x6');
   addTube([
-    [116, 128, 39], [120, 140, 40], [116, 166, 46], [100, 192, 60],
-    [72, 214, 92], [40, 234, 136], [8, 248, 180], [-20, 255, 202], [-42, 256, 210],
+    [98.5, 128, 39], [103, 138, 40], [101, 160, 46], [92, 186, 50],
+    [76, 222, 50], [58, 262, 44], [38, 304, 34], [14, 342, 24], [-14, 364, 16], [-43, 380, 8],
   ], 'Cable_12V2x6', 5.0);
 
   return root;
