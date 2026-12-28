@@ -1,10 +1,14 @@
 'use client';
-import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
-import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+
+// Le chargeur de three lit ses fichiers dans THREE.Cache (clé = « file: » + URL) :
+// le préchauffage y dépose les GLB téléchargés d'avance, les canvas n'attendent plus le réseau.
+THREE.Cache.enabled = true;
 
 // ─── Modèles 3D (GLB exportés par modeles-3d/build.mjs, échelle réelle 1:1) ──
 
@@ -23,8 +27,12 @@ const GLB_MODELS: Record<ModelKey, { url: string; elev: number; speed: number; p
 const CAM_FOV = 24;
 const CAM_DIST = 4.94; // demi-hauteur visible = 1,05 unité à l'origine
 
+// Un seul décor studio, partagé par les 7 canvas ; chaque contexte WebGL en tire
+// ensuite sa propre carte d'environnement (PMREM), réduite pour aller plus vite.
+let studioRoom: THREE.Scene | null = null;
+
 /** Environnement studio (réflexions métal) + caméra vers le centre. */
-function StudioEnv({ intensity = 1 }: { intensity?: number }) {
+function StudioEnv({ intensity = 1, size = 64 }: { intensity?: number; size?: number }) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
@@ -32,8 +40,11 @@ function StudioEnv({ intensity = 1 }: { intensity?: number }) {
     camera.lookAt(0, 0, 0);
   }, [camera]);
   useEffect(() => {
+    if (!studioRoom) studioRoom = new RoomEnvironment();
     const pmrem = new THREE.PMREMGenerator(gl);
-    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    // carte de 64 ou 128 au lieu de 256 : bien assez pour des objets de quelques
+    // centaines de pixels, et bien plus rapide à calculer
+    const env = pmrem.fromScene(studioRoom, 0.04, 0.1, 100, { size }).texture;
     scene.environment = env;
     scene.environmentIntensity = intensity;
     pmrem.dispose();
@@ -42,7 +53,7 @@ function StudioEnv({ intensity = 1 }: { intensity?: number }) {
       scene.environmentIntensity = 1;
       env.dispose();
     };
-  }, [gl, scene, intensity]);
+  }, [gl, scene, intensity, size]);
   return null;
 }
 
@@ -275,22 +286,18 @@ function CaseAssembly({ progress }: { progress: MotionValue<number> }) {
 
 // ─── Rendu à la demande : rien n'est calculé quand une scène n'est pas utile ─
 
-/** Canvas « always » : relance la boucle de rendu quand il repasse de « never » à « always ». */
-function ResumeLoop({ active }: { active: boolean }) {
-  const invalidate = useThree((s) => s.invalidate);
-  useEffect(() => {
-    if (active) invalidate();
-  }, [active, invalidate]);
-  return null;
-}
-
-/** Canvas « demand » : ne redessine qu'à `fps` images par seconde tant qu'il est actif. */
-function FrameLimiter({ active, fps }: { active: boolean; fps: number }) {
+/**
+ * Canvas « demand » : ne redessine qu'à `fps` images par seconde tant qu'il est actif
+ * (et seulement une fois invalidé, le reste du temps la boucle R3F dort).
+ */
+function FrameLimiter({ active, fps, delay = 0 }: { active: boolean; fps: number; delay?: number }) {
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
     if (!active) return;
     let id = 0;
-    let last = -Infinity;
+    // `delay` retarde la première image : les canvas qui reprennent ne dessinent pas
+    // tous leur première frame au même moment (pas de micro-freeze à l'arrivée)
+    let last = performance.now() - 1000 / fps + delay;
     const tick = (now: number) => {
       id = requestAnimationFrame(tick);
       if (now - last >= 1000 / fps) {
@@ -300,37 +307,63 @@ function FrameLimiter({ active, fps }: { active: boolean; fps: number }) {
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [active, fps, invalidate]);
+  }, [active, fps, delay, invalidate]);
+  return null;
+}
+
+/** Nombre d'images rendues hors écran avant de mettre un canvas préparé en pause. */
+const WARM_FRAMES = 3;
+
+/**
+ * Compte les premières images du canvas (shaders compilés, environnement et
+ * modèle prêts) puis prévient le préchauffage, qui peut passer au suivant.
+ */
+function WarmFrames({ onDone }: { onDone: () => void }) {
+  const count = useRef(0);
+  useFrame(() => {
+    count.current += 1;
+    if (count.current === WARM_FRAMES) onDone();
+  });
   return null;
 }
 
 // ─── Carte composant : canvas 3D ─────────────────────────────────────────────
 
-function ComponentCanvas({ model, accent, active }: { model: Exclude<ModelKey, 'case'>; accent: string; active: boolean }) {
+function ComponentCanvas({ model, accent, active, onWarm }: {
+  model: Exclude<ModelKey, 'case'>;
+  accent: string;
+  active: boolean;
+  onWarm: () => void;
+}) {
   const def = GLB_MODELS[model];
   return (
     <Canvas
-      frameloop={active ? 'always' : 'never'}
+      frameloop={active ? 'demand' : 'never'}
       dpr={[1, 1.5]}
       camera={{ fov: CAM_FOV, position: camPos(def.elev) }}
       style={{ background: 'transparent' }}
-      gl={{ antialias: true, alpha: true }}
+      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
     >
-      <ResumeLoop active={active} />
+      <FrameLimiter active={active} fps={30} delay={WARM_ORDER.indexOf(model) * 24} />
       <Suspense fallback={null}>
-        <StudioEnv intensity={1} />
+        <StudioEnv intensity={1} size={64} />
         <ambientLight intensity={0.2} />
         <directionalLight position={[3, 5, 5]} intensity={1.5} color="#ffffff" />
         <pointLight position={[2, -1, 3]} intensity={1.4} color={accent} />
         <pointLight position={[0, 1, -3]} intensity={0.6} color="#818CF8" />
         <GlbModel model={model} fillX={2.3} fillY={1.5} />
+        <WarmFrames onDone={onWarm} />
       </Suspense>
     </Canvas>
   );
 }
 
 /** Boîtier Lian Li O11 Vision au centre (cadre vertical) + pièces qui s'emboîtent au scroll. */
-function CaseCanvas({ progress, active }: { progress: MotionValue<number>; active: boolean }) {
+function CaseCanvas({ progress, active, onWarm }: {
+  progress: MotionValue<number>;
+  active: boolean;
+  onWarm: () => void;
+}) {
   const def = GLB_MODELS.case;
   return (
     <Canvas
@@ -338,15 +371,16 @@ function CaseCanvas({ progress, active }: { progress: MotionValue<number>; activ
       dpr={[1, 1.75]}
       camera={{ fov: CAM_FOV, position: camPos(def.elev) }}
       style={{ background: 'transparent' }}
-      gl={{ antialias: true, alpha: true }}
+      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
     >
       <FrameLimiter active={active} fps={30} />
       <Suspense fallback={null}>
-        <StudioEnv intensity={1.05} />
+        <StudioEnv intensity={1.05} size={128} />
         <ambientLight intensity={0.22} />
         <directionalLight position={[3, 5, 5]} intensity={1.5} color="#ffffff" />
         <directionalLight position={[-4, 2, -3]} intensity={0.5} color="#8ea2ff" />
         <CaseAssembly progress={progress} />
+        <WarmFrames onDone={onWarm} />
       </Suspense>
     </Canvas>
   );
@@ -365,9 +399,10 @@ interface CompProps {
   opacity: MotionValue<number>;
   ready: boolean;
   active: boolean;
+  onWarm: () => void;
 }
 
-function Comp({ label, sub, accent, model, x, y, scale, opacity, ready, active }: CompProps) {
+function Comp({ label, sub, accent, model, x, y, scale, opacity, ready, active, onWarm }: CompProps) {
   return (
     <motion.div
       className="l-xp-card"
@@ -375,7 +410,7 @@ function Comp({ label, sub, accent, model, x, y, scale, opacity, ready, active }
       style={{ x, y, scale, opacity, '--card-accent': accent } as any}
     >
       <div className="l-xp-card-img">
-        {ready && <ComponentCanvas model={model} accent={accent} active={active} />}
+        {ready && <ComponentCanvas model={model} accent={accent} active={active} onWarm={onWarm} />}
       </div>
       <div className="l-xp-card-footer">
         <span className="l-xp-card-sub">{sub}</span>
@@ -397,18 +432,39 @@ interface FlyingCompProps {
   progress: MotionValue<number>;
   ready: boolean;
   inView: boolean;
+  /** canvas en cours de préchauffage hors écran */
+  warming: boolean;
+  onWarm: () => void;
 }
 
 /** Carte qui quitte sa place autour du boîtier et se fond dedans quand la pièce s'emboîte. */
-function FlyingComp({ from, to, start, progress, ready, inView, ...rest }: FlyingCompProps) {
+function FlyingComp({ from, to, start, progress, ready, inView, warming, onWarm, ...rest }: FlyingCompProps) {
   const x = useTransform(progress, [start, start + 0.085], [from[0], to[0]]);
   const y = useTransform(progress, [start, start + 0.085], [from[1], to[1]]);
   const scale = useTransform(progress, [start + 0.015, start + 0.095], [1, 0.12]);
   const opacity = useTransform(progress, [start + 0.035, start + 0.09], [1, 0]);
   // une fois la carte absorbée (pièce posée), son canvas est mis en pause
   const [absorbed, setAbsorbed] = useState(() => progress.get() > start + 0.1);
-  useMotionValueEvent(progress, 'change', (p) => setAbsorbed(p > start + 0.1));
-  return <Comp {...rest} ready={ready} active={inView && !absorbed} x={x} y={y} scale={scale} opacity={opacity} />;
+  useEffect(() => {
+    let last = progress.get() > start + 0.1;
+    // ne prévient React que quand la carte passe le seuil (pas à chaque frame de scroll)
+    return progress.on('change', (p) => {
+      const next = p > start + 0.1;
+      if (next !== last) {
+        last = next;
+        setAbsorbed(next);
+      }
+    });
+  }, [progress, start]);
+  return (
+    <Comp
+      {...rest}
+      ready={ready}
+      active={warming || (inView && !absorbed)}
+      onWarm={onWarm}
+      x={x} y={y} scale={scale} opacity={opacity}
+    />
+  );
 }
 
 // ─── Disposition responsive de la scène ──────────────────────────────────────
@@ -483,38 +539,120 @@ function useSceneSize(ref: { current: HTMLDivElement | null }) {
 
 // ─── Section ─────────────────────────────────────────────────────────────────
 
-/** Ordre de montage des cartes (elles se chargent l'une après l'autre). */
-const PIECE_ORDER: PieceKey[] = ['psu', 'cpu', 'ram', 'ssd', 'gpu', 'cooler'];
+/** Ordre de préparation des canvas : le boîtier (le plus lourd) d'abord, puis les pièces. */
+const WARM_ORDER: ModelKey[] = ['case', 'psu', 'cpu', 'ram', 'ssd', 'gpu', 'cooler'];
+
+/** Clé de THREE.Cache pour une URL (cf. FileLoader dans three). */
+const cacheKey = (url: string) => `file:${url}`;
+
+/** Exécute `fn` au prochain temps mort du navigateur (repli : setTimeout). */
+function whenIdle(fn: () => void, timeout: number): () => void {
+  if (typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(() => fn(), { timeout });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(fn, Math.min(timeout, 250));
+  return () => window.clearTimeout(id);
+}
+
+interface WarmControl {
+  /** Un canvas préparé a fini ses premières images : on peut passer au suivant. */
+  done: (key: ModelKey) => void;
+  /** Arrêt demandé (la section arrive à l'écran ou le composant se démonte). */
+  stop: () => void;
+}
 
 export function PC3DSection() {
   const ref = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
   const [inView, setInView] = useState(false);
-  const [mounted, setMounted] = useState<Partial<Record<PieceKey, boolean>>>({});
+  const [mounted, setMounted] = useState<Partial<Record<ModelKey, boolean>>>({});
+  const [warming, setWarming] = useState<ModelKey | null>(null);
   const size = useSceneSize(sceneRef);
   const layout = useMemo(() => computeLayout(size.w, size.h), [size]);
 
-  // Monte les 7 canvas WebGL (et charge les GLB) seulement à l'approche de la section
+  // Préparation anticipée : les 7 GLB sont téléchargés en parallèle dès que la page
+  // est chargée, puis chaque canvas est monté, compilé et rendu hors écran l'un après
+  // l'autre pendant les temps morts avant d'être mis en pause. Quand on arrive sur
+  // la section, les 6 cartes et le boîtier sont déjà prêts : rien n'apparaît en retard.
+  const warm = useRef<WarmControl | null>(null);
+  const onWarm = useCallback((key: ModelKey) => warm.current?.done(key), []);
+
   useEffect(() => {
-    const el = ref.current;
-    if (!el || ready) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setReady(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setReady(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: '800px 0px 0px 0px' },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [ready]);
+    let stopped = false;
+    const downloaded: Partial<Record<ModelKey, boolean>> = {};
+    let warmingKey: ModelKey | null = null;
+    let next = 0;
+    let scheduling = false;
+    let cancelStart: (() => void) | null = null;
+    let cancelIdle: (() => void) | null = null;
+    let guard = 0;
+
+    const mount = (key: ModelKey) => setMounted((m) => (m[key] ? m : { ...m, [key]: true }));
+
+    const finish = (key: ModelKey) => {
+      if (warmingKey !== key) return;
+      window.clearTimeout(guard);
+      warmingKey = null;
+      THREE.Cache.remove(cacheKey(GLB_MODELS[key].url));
+      setWarming(null);
+      pump();
+    };
+
+    const pump = () => {
+      if (stopped || warmingKey || scheduling || next >= WARM_ORDER.length) return;
+      const key = WARM_ORDER[next];
+      if (!downloaded[key]) return; // attend la fin du téléchargement de ce GLB
+      scheduling = true;
+      cancelIdle = whenIdle(() => {
+        cancelIdle = null;
+        scheduling = false;
+        if (stopped || warmingKey) return;
+        next += 1;
+        warmingKey = key;
+        mount(key);
+        setWarming(key);
+        // garde-fou : un GLB anormalement lent ne bloque pas les canvas suivants
+        guard = window.setTimeout(() => finish(key), 4000);
+      }, 300);
+    };
+
+    const stop = () => {
+      stopped = true;
+      if (cancelStart) cancelStart();
+      if (cancelIdle) cancelIdle();
+      window.clearTimeout(guard);
+      setWarming(null);
+    };
+    warm.current = { done: finish, stop };
+
+    // téléchargements en parallèle (réseau seulement, aucun calcul) au premier temps mort
+    cancelStart = whenIdle(() => {
+      cancelStart = null;
+      if (stopped) return;
+      for (const key of WARM_ORDER) {
+        const url = GLB_MODELS[key].url;
+        fetch(url)
+          .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`))))
+          .then((buf) => {
+            if (!stopped) THREE.Cache.add(cacheKey(url), buf);
+          })
+          .catch(() => {
+            /* le chargeur three fera sa propre requête */
+          })
+          .finally(() => {
+            if (stopped) return;
+            downloaded[key] = true;
+            pump();
+          });
+      }
+    }, 1500);
+
+    return () => {
+      stop();
+      warm.current = null;
+    };
+  }, []);
 
   // Les canvas ne se rendent que lorsque la scène est à l'écran ; le reste du temps ils sont en pause
   useEffect(() => {
@@ -526,24 +664,24 @@ export function PC3DSection() {
     }
     const io = new IntersectionObserver(
       (entries) => setInView(entries.some((e) => e.isIntersecting)),
-      { rootMargin: '120px 0px 120px 0px' },
+      { rootMargin: '240px 0px 240px 0px' },
     );
     io.observe(el);
     return () => io.disconnect();
   }, []);
 
-  // Les 6 cartes se montent une par une, espacées : un seul GLB et un seul canvas
-  // sont préparés à la fois, pour que les modèles arrivent sans figer la page.
+  // À l'approche de la section, tout ce qui reste à préparer est monté sans attendre
   useEffect(() => {
-    if (!ready) return;
-    const timers = PIECE_ORDER.map((key, i) =>
-      window.setTimeout(
-        () => setMounted((m) => (m[key] ? m : { ...m, [key]: true })),
-        500 + i * 300,
-      ),
-    );
-    return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [ready]);
+    if (!inView) return;
+    warm.current?.stop();
+    warm.current = null;
+    setMounted((m) => {
+      if (WARM_ORDER.every((k) => m[k])) return m;
+      const all = { ...m };
+      for (const k of WARM_ORDER) all[k] = true;
+      return all;
+    });
+  }, [inView]);
 
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -570,32 +708,34 @@ export function PC3DSection() {
           <div className="l-xp-pc" style={{ width: layout.pcW }}>
             <div className="l-xp-pc-glow" aria-hidden="true" />
             <div className="l-xp-pc-model">
-              {ready && <CaseCanvas progress={scrollYProgress} active={inView} />}
+              {mounted.case && (
+                <CaseCanvas progress={scrollYProgress} active={inView || warming === 'case'} onWarm={() => onWarm('case')} />
+              )}
             </div>
           </div>
 
           {/* ASUS ROG Thor 1000W Platinum II */}
-          <FlyingComp progress={scrollYProgress} ready={!!mounted.psu} inView={inView} start={STEPS.psu.start}
+          <FlyingComp progress={scrollYProgress} ready={!!mounted.psu} inView={inView} warming={warming === 'psu'} onWarm={() => onWarm('psu')} start={STEPS.psu.start}
             from={layout.from.psu} to={layout.to.psu}
             label="Alimentation" sub="PSU · ASUS ROG Thor 1000W" accent="#F59E0B" model="psu" />
           {/* AMD Ryzen 7 9800X3D */}
-          <FlyingComp progress={scrollYProgress} ready={!!mounted.cpu} inView={inView} start={STEPS.cpu.start}
+          <FlyingComp progress={scrollYProgress} ready={!!mounted.cpu} inView={inView} warming={warming === 'cpu'} onWarm={() => onWarm('cpu')} start={STEPS.cpu.start}
             from={layout.from.cpu} to={layout.to.cpu}
             label="Processeur" sub="CPU · AMD Ryzen 7 9800X3D" accent="#818CF8" model="cpu" />
           {/* Corsair Vengeance RGB RAM */}
-          <FlyingComp progress={scrollYProgress} ready={!!mounted.ram} inView={inView} start={STEPS.ram.start}
+          <FlyingComp progress={scrollYProgress} ready={!!mounted.ram} inView={inView} warming={warming === 'ram'} onWarm={() => onWarm('ram')} start={STEPS.ram.start}
             from={layout.from.ram} to={layout.to.ram}
             label="Mémoire vive" sub="RAM · Corsair Vengeance RGB" accent="#818CF8" model="ram" />
           {/* Samsung 990 PRO with Heatsink */}
-          <FlyingComp progress={scrollYProgress} ready={!!mounted.ssd} inView={inView} start={STEPS.ssd.start}
+          <FlyingComp progress={scrollYProgress} ready={!!mounted.ssd} inView={inView} warming={warming === 'ssd'} onWarm={() => onWarm('ssd')} start={STEPS.ssd.start}
             from={layout.from.ssd} to={layout.to.ssd}
             label="Stockage NVMe" sub="SSD · Samsung 990 PRO 2TB" accent="#10B981" model="ssd" />
           {/* ASUS ROG Astral RTX 5090 */}
-          <FlyingComp progress={scrollYProgress} ready={!!mounted.gpu} inView={inView} start={STEPS.gpu.start}
+          <FlyingComp progress={scrollYProgress} ready={!!mounted.gpu} inView={inView} warming={warming === 'gpu'} onWarm={() => onWarm('gpu')} start={STEPS.gpu.start}
             from={layout.from.gpu} to={layout.to.gpu}
             label="Carte graphique" sub="GPU · ASUS ROG Astral RTX 5090" accent="#6366F1" model="gpu" />
           {/* Lian Li Galahad II LCD 360 SL-INF */}
-          <FlyingComp progress={scrollYProgress} ready={!!mounted.cooler} inView={inView} start={STEPS.cooler.start}
+          <FlyingComp progress={scrollYProgress} ready={!!mounted.cooler} inView={inView} warming={warming === 'cooler'} onWarm={() => onWarm('cooler')} start={STEPS.cooler.start}
             from={layout.from.cooler} to={layout.to.cooler}
             label="Refroidissement" sub="AIO · Lian Li Galahad II LCD 360" accent="#06B6D4" model="cooler" />
 

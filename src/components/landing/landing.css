@@ -1222,6 +1222,8 @@
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.65), 0 0 0 0.5px rgba(255,255,255,0.04);
   z-index: 3;
   pointer-events: none;
+  /* calque dédié dès le départ : les déplacements au scroll restent au compositeur */
+  will-change: transform, opacity;
 }
 .l-landing .l-xp-card-img {
   width: 100%;
