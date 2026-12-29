@@ -1,9 +1,19 @@
 import { NextResponse } from 'next/server';
 import { getStripe } from '@/lib/stripe';
 import { getCurrentUser } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
 import { siteUrl } from '@/lib/site-url';
 
-export async function POST() {
+// Origine réellement utilisée par le visiteur : évite les redirections Stripe
+// vers une ancienne adresse Vercel (404 DEPLOYMENT_NOT_FOUND).
+function requestOrigin(request: Request): string {
+  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
+  if (!host) return siteUrl();
+  const proto = request.headers.get('x-forwarded-proto') ?? 'https';
+  return `${proto}://${host}`;
+}
+
+export async function POST(request: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) {
@@ -23,9 +33,32 @@ export async function POST() {
     }
 
     const stripe = getStripe();
-    const base = siteUrl();
+
+    // Même client Stripe que les autres achats du compte : le webhook
+    // (checkout.session.completed, charge.refunded) retrouve l'utilisateur
+    // grâce à session.customer, et le remboursement grâce à stripeCustomerId.
+    let customerId = user.stripeCustomerId;
+    if (customerId) {
+      try {
+        await stripe.customers.retrieve(customerId);
+      } catch {
+        customerId = null;
+      }
+    }
+
+    if (!customerId) {
+      const customer = await stripe.customers.create({ email: user.email });
+      customerId = customer.id;
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { stripeCustomerId: customerId },
+      });
+    }
+
+    const base = requestOrigin(request);
 
     const session = await stripe.checkout.sessions.create({
+      customer: customerId,
       payment_method_types: ['card'],
       line_items: [
         {
@@ -34,10 +67,11 @@ export async function POST() {
         },
       ],
       mode: 'payment',
-      // Indispensable : le webhook utilise ces champs pour créditer l'achat.
+      // Indispensable : le webhook et la page de retour utilisent ces champs
+      // pour créditer l'achat au bon compte.
       client_reference_id: user.id,
       metadata: { plan: 'ULTIMATE', offer: 'lifetime' },
-      success_url: `${base}/dashboard`,
+      success_url: `${base}/acces-a-vie/merci?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${base}/offres`,
     });
 
