@@ -13,6 +13,15 @@ export async function POST() {
       );
     }
 
+    const priceId = process.env.STRIPE_PRICE_LIFETIME?.trim();
+    if (!priceId || !priceId.startsWith('price_')) {
+      console.error('STRIPE_PRICE_LIFETIME manquante ou invalide');
+      return NextResponse.json(
+        { error: 'Paiement indisponible pour le moment.' },
+        { status: 503 },
+      );
+    }
+
     const stripe = getStripe();
     const base = siteUrl();
 
@@ -20,7 +29,7 @@ export async function POST() {
       payment_method_types: ['card'],
       line_items: [
         {
-          price: 'price_1ULg9URkSVAzmjB1ybFLE0Tp',
+          price: priceId,
           quantity: 1,
         },
       ],

@@ -3,7 +3,7 @@ import { getStripe } from '@/lib/stripe';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { siteUrl } from '@/lib/site-url';
-import { buildParcoursOffer, countEarlyBirdSales } from '@/lib/parcours-offer';
+import { buildParcoursOffer, countEarlyBirdSales, parcoursPriceIds } from '@/lib/parcours-offer';
 
 // Vente à l'unité du parcours « Technicien SAV ».
 //
@@ -12,9 +12,11 @@ import { buildParcoursOffer, countEarlyBirdSales } from '@/lib/parcours-offer';
 // le compte en ULTIMATE. Il lit aussi `metadata.offer` pour distinguer les
 // ventes early bird des ventes au tarif normal.
 //
-// Les montants et le comptage des places early bird vivent dans
-// `src/lib/parcours-offer.ts` : la page parcours affiche exactement le même
-// tarif que celui facturé ici, il ne peut pas y avoir de divergence.
+// Le tarif early bird et le tarif normal sont les prix Stripe désignés par
+// STRIPE_PRICE_PARCOURS_EARLY et STRIPE_PRICE_PARCOURS. Les pages affichent le
+// montant de ces mêmes prix (`src/lib/parcours-offer.ts`) : le tarif montré et
+// le tarif facturé ici ne peuvent pas diverger. Sans identifiant de prix
+// (développement local), un prix à la volée est créé avec le montant par défaut.
 
 // Origine réellement utilisée par le visiteur : évite les redirections Stripe
 // vers une ancienne adresse Vercel (404 DEPLOYMENT_NOT_FOUND).
@@ -38,6 +40,8 @@ export async function POST(request: Request) {
     const stripe = getStripe();
     const offer = buildParcoursOffer(await countEarlyBirdSales(stripe));
     const isEarly = offer.earlyBird;
+    const priceIds = parcoursPriceIds();
+    const priceId = isEarly ? priceIds.early : priceIds.standard;
 
     let customerId = user.stripeCustomerId;
     if (customerId) {
@@ -61,18 +65,20 @@ export async function POST(request: Request) {
       customer: customerId,
       payment_method_types: ['card'],
       line_items: [
-        {
-          price_data: {
-            currency: 'eur',
-            product_data: {
-              name: isEarly
-                ? 'Parcours Technicien SAV — Tarif early bird'
-                : 'Parcours Technicien SAV en 12 semaines',
+        priceId
+          ? { price: priceId, quantity: 1 }
+          : {
+              price_data: {
+                currency: 'eur',
+                product_data: {
+                  name: isEarly
+                    ? 'Parcours Technicien SAV — Tarif early bird'
+                    : 'Parcours Technicien SAV en 12 semaines',
+                },
+                unit_amount: offer.amount,
+              },
+              quantity: 1,
             },
-            unit_amount: offer.amount,
-          },
-          quantity: 1,
-        },
       ],
       mode: 'payment',
       success_url: `${requestOrigin(request)}/parcours-technicien-sav/merci?session_id={CHECKOUT_SESSION_ID}`,
